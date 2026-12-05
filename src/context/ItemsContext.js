@@ -1,7 +1,7 @@
 import { createContext, useState } from "react";
 import { dummyItems } from "../data/dummyData";
 
-const ItemsContext = createContext(null);
+export const ItemsContext = createContext(null);
 
 function todayIso() {
   const d = new Date();

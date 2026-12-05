@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, Text, TextInput, View } from "react-native";
 import { formatInWords, validIso } from "../../utils/expiry";
-import DateScanner from "../screens/DateScanner";
+import DateScanner from "../components/DateScanner";
 
 export default function AddItem() {
   const [showScanner, setShowScanner] = useState(false);

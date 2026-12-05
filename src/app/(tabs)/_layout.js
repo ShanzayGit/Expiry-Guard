@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { colors } from "../../ui/theme.js";
+import { colors } from "../../../ui/theme.js";
 
 const ICONS = {
   index: ["home", "home-outline"],
