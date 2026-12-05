@@ -1,41 +1,67 @@
+import { router } from "expo-router";
 import { useState } from "react";
-import { Button, Text, TextInput, View } from "react-native";
-import { formatInWords, validIso } from "../../utils/expiry";
+import { Modal, StyleSheet, View } from "react-native";
+
 import DateScanner from "../components/DateScanner";
+import ItemForm from "../components/ItemForm";
+import { useItems } from "../hooks/useItems";
+import { colors } from "../ui/theme.js";
 
 export default function AddItem() {
-  const [showScanner, setShowScanner] = useState(false);
-  const [expiry, setExpiry] = useState(""); // 'YYYY-MM-DD'
+  const { addItem } = useItems();
 
-  if (showScanner) {
-    return (
-      <DateScanner
-        onConfirm={(iso) => {
-          setExpiry(iso);
-          setShowScanner(false);
-        }}
-        onCancel={() => setShowScanner(false)}
-      />
-    );
+  const [showScanner, setShowScanner] = useState(false);
+  const [scannedDate, setScannedDate] = useState(""); // 'YYYY-MM-DD' from the scanner
+
+  function openScanner() {
+    // Clear first, so scanning the same date twice still fills the field
+    setScannedDate("");
+    setShowScanner(true);
   }
 
-  const iso = validIso(expiry);
+  function handleSave(values) {
+    // values = { name, category, expiryDate, quantity, notes }
+    // ItemForm only calls this when the name and the date are valid.
+    addItem(values); // id and addedOn are created inside addItem
+    router.back();
+  }
 
   return (
-    <View style={{ padding: 16 }}>
-      {/* name, quantity, category, notes fields go here */}
-      <Button title="Scan expiry date" onPress={() => setShowScanner(true)} />
-      <TextInput
-        value={expiry}
-        onChangeText={setExpiry}
-        placeholder="Expiry date (YYYY-MM-DD)"
-        style={{ borderWidth: 1, padding: 10, marginVertical: 8 }}
+    <View style={styles.screen}>
+      {/* Name, category, date, quantity and notes all live inside ItemForm.
+          It stays mounted under the scanner, so nothing typed is lost. */}
+      <ItemForm
+        submitLabel="Save item"
+        onSubmit={handleSave}
+        onScanPress={openScanner}
+        scannedDate={scannedDate}
       />
-      {iso && <Text>{formatInWords(iso)}</Text>}
-      {expiry !== "" && !iso && (
-        <Text style={{ color: "red" }}>Enter a real date like 2026-12-25</Text>
-      )}
-      {/* Save button: only allow saving when iso is not null */}
+
+      <Modal
+        visible={showScanner}
+        animationType="slide"
+        onRequestClose={() => setShowScanner(false)} // Android back button
+      >
+        <View style={styles.scannerScreen}>
+          <DateScanner
+            onConfirm={(iso) => {
+              setScannedDate(iso);
+              setShowScanner(false);
+            }}
+            onCancel={() => setShowScanner(false)} // "Type it myself"
+          />
+        </View>
+      </Modal>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  scannerScreen: {
+    flex: 1,
+    backgroundColor: colors.bg ?? "#F5F5F5", // your theme calls it "bg"
+  },
+});
