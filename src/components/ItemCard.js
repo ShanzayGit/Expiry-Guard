@@ -12,6 +12,7 @@ const CATEGORY_ICONS = {
 //  - in details:     <ItemCard item={item} />   (plain card, not tappable)
 export default function ItemCard({ item, onPress }) {
   const status = expiryStatus(item.expiryDate);
+  console.log("status" + status);
   const statusColor = STATUS_STYLES[status].color;
 
   // Tappable card if onPress is given, otherwise a plain View

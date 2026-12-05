@@ -5,7 +5,7 @@ import ItemCard from "../../components/ItemCard.js";
 import SummaryCard from "../../components/SummaryCard";
 import { dummyUser } from "../../data/dummyData";
 import { useItems } from "../../hooks/useItems";
-
+console.log(colors);
 export default function HomeScreen() {
   const { items } = useItems();
   const user = dummyUser.id ? dummyUser.name : "User";
@@ -14,11 +14,10 @@ export default function HomeScreen() {
     return new Date(a.expiryDate) - new Date(b.expiryDate);
   });
 
-  // slice() takes the first 4 without removing anything
   const newSlicedList = soretedList.slice(0, 4);
 
   function openItem(id) {
-    router.push({ pathname: "/screens/[id]", params: { id } });
+    router.push({ pathname: "Details/[id]", params: { id } });
   }
 
   return (
@@ -52,7 +51,7 @@ export default function HomeScreen() {
         {newSlicedList.length > 0 && (
           <Pressable
             style={({ pressed }) => [styles.viewAll, pressed && styles.pressed]}
-            onPress={() => router.push("/items")}
+            onPress={() => router.push("/item")}
           >
             <Text style={styles.viewAllText}>View All Items</Text>
           </Pressable>
@@ -61,7 +60,7 @@ export default function HomeScreen() {
 
       <Pressable
         style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
-        onPress={() => router.push("/add-item")}
+        onPress={() => router.push("/Additem")}
       >
         <Text style={styles.fabText}>+</Text>
       </Pressable>

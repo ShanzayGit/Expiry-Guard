@@ -1,26 +1,67 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
-import * as SplashScreen from "expo-splash-screen";
-import { useColorScheme } from "react-native";
+import {
+  Stack,
+  useRootNavigationState,
+  useRouter,
+  useSegments,
+} from "expo-router";
+import { useEffect } from "react";
+import { StyleSheet } from "react-native";
+import { AuthProvider, useAuth } from "../context/AuthContext";
+// If your own hooks/useItems does NOT need a provider, delete this import
+// and the <ItemsProvider> lines at the bottom.
+import { ItemsProvider } from "../context/ItemsContext";
 
-import { AnimatedSplashOverlay } from "@/components/animated-icon";
-import { Stack } from "expo-router";
-import { Background } from "../../ui/components";
+function RootNavigator() {
+  const { user } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+  const navigationState = useRootNavigationState();
 
-SplashScreen.preventAutoHideAsync();
+  // Login guard:
+  //  - not logged in and not on an auth screen -> go to /login
+  //  - logged in but still on an auth screen   -> go to Home
+  useEffect(() => {
+    if (!navigationState?.key) return; // navigator is not ready yet
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+    const inAuthGroup = segments[0] === "(auth)";
+
+    if (!user && !inAuthGroup) {
+      router.replace("/login");
+    } else if (user && inAuthGroup) {
+      router.replace("/");
+    }
+  }, [user, segments, navigationState?.key]);
+
   return (
-    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <Background>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: "transparent" },
-          }}
-        />
-      </Background>
-    </ThemeProvider>
+    <Stack>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      <Stack.Screen name="screens/[id]" options={{ title: "Item details" }} />
+      <Stack.Screen name="add-item" options={{ title: "Add item" }} />
+      <Stack.Screen name="edit/[id]" options={{ title: "Edit item" }} />
+    </Stack>
   );
 }
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <ItemsProvider>
+        <RootNavigator />
+      </ItemsProvider>
+    </AuthProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  splash: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
+  },
+  logo: { fontSize: 64 },
+  name: { fontSize: 28, fontWeight: "800", marginTop: 12 },
+  tagline: { fontSize: 14, color: "#757575", marginTop: 6 },
+});

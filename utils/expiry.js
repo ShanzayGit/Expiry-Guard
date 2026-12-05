@@ -236,10 +236,10 @@ export function daysLeft(iso) {
 export function expiryStatus(iso) {
   const days = daysLeft(iso);
 
-  if (days === null) return "unknown";
+  //if (days === null) return "unknown";
   if (days < 0) return "expired";
-  if (days <= 7) return "critical";
-  if (days <= 30) return "warning";
+  //if (days <= 7) return "critical";
+  if (days <= 30) return "soon";
 
   return "safe";
 }

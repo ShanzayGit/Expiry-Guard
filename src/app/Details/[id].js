@@ -1,17 +1,18 @@
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import {
-    Alert,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
+import { colors } from "../../../ui/theme.js";
+import { formatInWords } from "../../../utils/expiry.js";
 import ItemCard from "../../components/ItemCard";
 import { useItems } from "../../hooks/useItems";
-import { colors } from "../../ui/theme.js";
-import { formatInWords } from "../../utils/expiry";
 
 // One row inside the details box: small label + value
 function DetailRow({ label, value, last }) {
@@ -63,20 +64,42 @@ export default function ItemDetailsScreen() {
     );
   }
 
+  // function confirmRemove(title, message, buttonText) {
+  //   Alert.alert(title, message, [
+  //     { text: "Cancel", style: "cancel" },
+  //     {
+  //       text: buttonText,
+  //       style: "destructive",
+  //       onPress: () => {
+  //         router.back(); // leave first, so "Item not found" never flashes
+  //         deleteItem(item.id);
+  //       },
+  //     },
+  //   ]);
+  // }
   function confirmRemove(title, message, buttonText) {
-    Alert.alert(title, message, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: buttonText,
-        style: "destructive",
-        onPress: () => {
-          router.back(); // leave first, so "Item not found" never flashes
-          deleteItem(item.id);
-        },
-      },
-    ]);
-  }
+    const remove = () => {
+      deleteItem(item.id);
+      router.replace("/(tabs)");
+    };
 
+    if (Platform.OS === "web") {
+      const confirmed = window.confirm(`${title}\n\n${message}`);
+
+      if (confirmed) {
+        remove();
+      }
+    } else {
+      Alert.alert(title, message, [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: buttonText,
+          style: "destructive",
+          onPress: remove,
+        },
+      ]);
+    }
+  }
   const categoryText =
     item.category.charAt(0).toUpperCase() + item.category.slice(1);
 
