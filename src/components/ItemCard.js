@@ -1,5 +1,5 @@
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { formatDate, getDaysLeftText, getStatus } from "../utils/getStatus";
+import { daysLeft, expiryStatus, formatInWords } from "../../utils/expiry";
 import StatusBadge, { STATUS_STYLES } from "./StatusBadge";
 
 const CATEGORY_ICONS = {
@@ -7,12 +7,19 @@ const CATEGORY_ICONS = {
   medicine: "💊",
 };
 
+// onPress is OPTIONAL:
+//  - in lists:       <ItemCard item={item} onPress={() => openItem(item.id)} />
+//  - in details:     <ItemCard item={item} />   (plain card, not tappable)
 export default function ItemCard({ item, onPress }) {
-  const status = getStatus(item.expiryDate);
+  const status = expiryStatus(item.expiryDate);
   const statusColor = STATUS_STYLES[status].color;
 
+  // Tappable card if onPress is given, otherwise a plain View
+  const Wrapper = onPress ? TouchableOpacity : View;
+  const wrapperProps = onPress ? { onPress, activeOpacity: 0.7 } : {};
+
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
+    <Wrapper style={styles.card} {...wrapperProps}>
       {/* Colored strip on the left shows the status at a glance */}
       <View style={[styles.strip, { backgroundColor: statusColor }]} />
 
@@ -22,14 +29,16 @@ export default function ItemCard({ item, onPress }) {
         <Text style={styles.name} numberOfLines={1}>
           {item.name}
         </Text>
-        <Text style={styles.date}>Expires: {formatDate(item.expiryDate)}</Text>
+        <Text style={styles.date}>
+          Expires: {formatInWords(item.expiryDate)}
+        </Text>
         <Text style={[styles.daysLeft, { color: statusColor }]}>
-          {getDaysLeftText(item.expiryDate)}
+          {daysLeft(item.expiryDate)}
         </Text>
       </View>
 
       <StatusBadge status={status} />
-    </TouchableOpacity>
+    </Wrapper>
   );
 }
 
