@@ -1,10 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { colors } from "../../ui/theme.js";
+import { clay, colors } from "../../../ui/theme.js";
 
 const ICONS = {
   index: ["home", "home-outline"],
-  items: ["list", "list-outline"],
+  item: ["list", "list-outline"],
   alerts: ["notifications", "notifications-outline"],
   profile: ["person", "person-outline"],
 };
@@ -13,7 +13,21 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={({ route }) => ({
+        headerStyle: { backgroundColor: colors.bg },
+        headerShadowVisible: false,
+        headerTitleStyle: { color: colors.text, fontWeight: "800" },
         tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.muted,
+        tabBarLabelStyle: { fontWeight: "700" },
+        // puffy clay bar
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopWidth: 0,
+          height: 66,
+          paddingTop: 6,
+          paddingBottom: 10,
+          boxShadow: clay.raised,
+        },
         tabBarIcon: ({ focused, color, size }) => {
           const [filled, outline] = ICONS[route.name] || ICONS.index;
           return (

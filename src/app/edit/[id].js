@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
+import { Background } from "../../../ui/components.js";
 import { colors } from "../../../ui/theme.js";
 import AppButton from "../../components/AppButton";
 import ItemForm from "../../components/ItemForm";
@@ -12,20 +13,24 @@ export default function EditItemScreen() {
 
   const item = items.find((i) => i.id === id);
 
+  // The item may not exist (wrong id, or just deleted)
   if (!item) {
     return (
-      <View style={styles.notFound}>
-        <Text style={styles.notFoundText}>Item not found</Text>
-        <AppButton title="Go back" onPress={() => router.back()} />
-      </View>
+      <Background>
+        <View style={styles.notFound}>
+          <Text style={styles.notFoundText}>Item not found</Text>
+          <AppButton title="Go back" onPress={() => router.back()} />
+        </View>
+      </Background>
     );
   }
 
   function handleUpdate(values) {
-    updateItem(item.id, values);
+    updateItem(item.id, values); // only the changed fields are needed
     router.back();
   }
 
+  // ItemForm already draws the Background
   return (
     <ItemForm
       initialValues={item}

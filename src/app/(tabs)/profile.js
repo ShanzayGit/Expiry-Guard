@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
     Alert,
-    Pressable,
     ScrollView,
     StyleSheet,
     Switch,
@@ -9,9 +8,10 @@ import {
     View,
 } from "react-native";
 
+import { Background, ClayButton, GlassPanel } from "../../../ui/components.js";
+import { clay, colors } from "../../../ui/theme.js";
 import AppButton from "../../components/AppButton";
 import { useAuth } from "../../context/AuthContext";
-import { colors } from "../../ui/theme.js";
 
 const REMIND_OPTIONS = [3, 7, 14];
 
@@ -32,88 +32,80 @@ export default function ProfileScreen() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      {/* Account */}
-      <View style={styles.account}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initial}</Text>
-        </View>
-        <Text style={styles.name}>{user?.name}</Text>
-        <Text style={styles.email}>{user?.email}</Text>
-      </View>
+    <Background>
+      <ScrollView contentContainerStyle={styles.content}>
+        {/* Account */}
+        <GlassPanel style={styles.account}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{initial}</Text>
+          </View>
+          <Text style={styles.name}>{user?.name}</Text>
+          <Text style={styles.email}>{user?.email}</Text>
+        </GlassPanel>
 
-      {/* Settings */}
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Reminders</Text>
+        {/* Settings */}
+        <GlassPanel style={styles.settings}>
+          <Text style={styles.cardTitle}>Reminders</Text>
 
-        <View style={styles.row}>
-          <Text style={styles.rowText}>Notifications</Text>
-          <Switch
-            value={notificationsOn}
-            onValueChange={setNotificationsOn}
-            trackColor={{ true: colors.primary }}
-          />
-        </View>
+          <View style={styles.row}>
+            <Text style={styles.rowText}>Notifications</Text>
+            <Switch
+              value={notificationsOn}
+              onValueChange={setNotificationsOn}
+              trackColor={{ false: colors.bg, true: colors.primary }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
 
-        <Text style={[styles.rowText, styles.remindLabel]}>
-          Remind me before expiry
-        </Text>
-        <View style={styles.optionRow}>
-          {REMIND_OPTIONS.map((days) => (
-            <Pressable
-              key={days}
-              onPress={() => setReminderDays(days)}
-              style={[styles.option, reminderDays === days && styles.optionOn]}
-            >
-              <Text
-                style={[
-                  styles.optionText,
-                  reminderDays === days && styles.optionTextOn,
-                ]}
-              >
-                {days} days
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
+          <Text style={[styles.rowText, styles.remindLabel]}>
+            Remind me before expiry
+          </Text>
+          <View style={styles.optionRow}>
+            {REMIND_OPTIONS.map((days) => (
+              <ClayButton
+                key={days}
+                title={`${days} days`}
+                selected={reminderDays === days}
+                onPress={() => setReminderDays(days)}
+                style={styles.option}
+              />
+            ))}
+          </View>
+        </GlassPanel>
 
-      <AppButton
-        title="Log out"
-        variant="danger"
-        onPress={confirmLogout}
-        style={styles.logout}
-      />
-    </ScrollView>
+        <AppButton
+          title="Log out"
+          variant="danger"
+          onPress={confirmLogout}
+          style={styles.logout}
+        />
+      </ScrollView>
+    </Background>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F5F5",
-  },
   content: {
     padding: 16,
     paddingBottom: 40,
   },
   account: {
     alignItems: "center",
-    marginTop: 16,
-    marginBottom: 24,
+    marginTop: 8,
   },
   avatar: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
+    width: 88,
+    height: 88,
+    borderRadius: 44,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 12,
+    boxShadow: clay.raised,
   },
   avatarText: {
     color: "#FFFFFF",
-    fontSize: 36,
+    fontSize: 38,
     fontWeight: "800",
   },
   name: {
@@ -126,18 +118,15 @@ const styles = StyleSheet.create({
     color: colors.muted,
     marginTop: 2,
   },
-  card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 16,
-    elevation: 2,
+  settings: {
+    marginTop: 18,
   },
   cardTitle: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "800",
     color: colors.muted,
     textTransform: "uppercase",
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
     marginBottom: 8,
   },
   row: {
@@ -148,11 +137,12 @@ const styles = StyleSheet.create({
   },
   rowText: {
     fontSize: 16,
+    fontWeight: "600",
     color: colors.text,
   },
   remindLabel: {
-    marginTop: 14,
-    marginBottom: 10,
+    marginTop: 16,
+    marginBottom: 12,
   },
   optionRow: {
     flexDirection: "row",
@@ -160,23 +150,7 @@ const styles = StyleSheet.create({
   },
   option: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: "#E0E0E0",
-    alignItems: "center",
-  },
-  optionOn: {
-    borderColor: colors.primary,
-    backgroundColor: "#EEF2FF",
-  },
-  optionText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: colors.muted,
-  },
-  optionTextOn: {
-    color: colors.primary,
+    paddingHorizontal: 4,
   },
   logout: {
     marginTop: 24,

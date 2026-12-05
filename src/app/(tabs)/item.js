@@ -1,6 +1,8 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, StyleSheet, Text, TextInput } from "react-native";
+import { Background, GlassPanel } from "../../../ui/components.js";
+import { colors } from "../../../ui/theme.js";
 import ItemCard from "../../components/ItemCard";
 import { useItems } from "../../hooks/useItems";
 
@@ -17,18 +19,22 @@ export default function ItemsScreen() {
   );
 
   function openItem(id) {
-    router.push({ pathname: "Details/[id]", params: { id } });
+    router.push({ pathname: "/Details/[id]", params: { id } });
   }
 
   return (
-    <View style={styles.container}>
-      <TextInput
-        style={styles.search}
-        placeholder="Search by name or category"
-        value={searchText}
-        onChangeText={setSearchText}
-        autoCorrect={false}
-      />
+    <Background>
+      {/* frosted glass search bar */}
+      <GlassPanel style={styles.searchPanel}>
+        <TextInput
+          style={styles.search}
+          placeholder="🔍  Search by name or category"
+          placeholderTextColor={colors.muted}
+          value={searchText}
+          onChangeText={setSearchText}
+          autoCorrect={false}
+        />
+      </GlassPanel>
 
       <FlatList
         data={filteredItems}
@@ -50,34 +56,33 @@ export default function ItemsScreen() {
         }
         contentContainerStyle={styles.list}
       />
-    </View>
+    </Background>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F5F5F5",
+  searchPanel: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    marginBottom: 4,
+    padding: 6,
   },
   search: {
-    backgroundColor: "#FFFFFF",
-    margin: 16,
-    marginBottom: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 12,
     fontSize: 16,
-    elevation: 1,
+    color: colors.text,
   },
   count: {
-    marginHorizontal: 16,
-    marginVertical: 6,
-    color: "#757575",
+    marginHorizontal: 20,
+    marginVertical: 8,
+    color: colors.muted,
     fontSize: 13,
+    fontWeight: "600",
   },
   empty: {
     textAlign: "center",
-    color: "#757575",
+    color: colors.muted,
     marginTop: 40,
   },
   list: {

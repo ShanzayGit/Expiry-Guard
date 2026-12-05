@@ -1,13 +1,21 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Background, ClayButton, GlassPanel } from "../../ui/components.js";
 import { colors } from "../../ui/theme.js";
 import { formatInWords, validIso } from "../../utils/expiry";
-import AppButton from "./AppButton";
 import FormField from "./FormField";
+
 const CATEGORIES = [
   ["food", "🍎 Food"],
   ["medicine", "💊 Medicine"],
 ];
+
+// One form for Add AND Edit.
+//  initialValues : {} for Add, the item for Edit
+//  onSubmit      : called with { name, category, expiryDate, quantity, notes }
+//  submitLabel   : "Save item" / "Update item"
+//  onScanPress   : optional, shows the "Scan expiry date" button
+//  scannedDate   : optional "YYYY-MM-DD" from the scanner, fills the date
 export default function ItemForm({
   initialValues = {},
   onSubmit,
@@ -16,29 +24,37 @@ export default function ItemForm({
   scannedDate,
 }) {
   const [name, setName] = useState(initialValues.name || "");
-  const [category, setCategory] = useState(initialValues.category || "");
-  const [quantity, setQuantity] = useState(initialValues.quantity || "");
+  const [category, setCategory] = useState(initialValues.category || "food");
   const [expiryDate, setExpiryDate] = useState(initialValues.expiryDate || "");
+  const [quantity, setQuantity] = useState(initialValues.quantity || 1);
   const [notes, setNotes] = useState(initialValues.notes || "");
   const [errors, setErrors] = useState({});
+
+  // When the scanner returns a date, put it in the date field
   useEffect(() => {
     if (scannedDate) {
       setExpiryDate(scannedDate);
       setErrors((previous) => ({ ...previous, expiryDate: undefined }));
     }
-  }, [[scannedDate]]);
+  }, [scannedDate]);
 
+  // Builds the errors from the CURRENT values, shows them, and returns them
   function validate() {
     const found = {};
-    if (!name.trim()) found.name = "name is required";
-    if (!expiryDate.trim()) found.expiryDate = "Enter a valid expiry date";
+
+    if (!name.trim()) found.name = "Name is required";
+    if (!validIso(expiryDate.trim())) {
+      found.expiryDate = "Enter a valid date like 2027-03-15";
+    }
 
     setErrors(found);
     return found;
   }
+
   function handleSubmit() {
-    const error = validate();
-    if (error.name || error.expiryDate) return;
+    const found = validate();
+    if (found.name || found.expiryDate) return; // check the local object
+
     onSubmit({
       name: name.trim(),
       category,
@@ -49,182 +65,146 @@ export default function ItemForm({
   }
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
-      <FormField
-        label="Name"
-        value={name}
-        onChangeText={setName}
-        placeholder="e.g. Milk"
-        error={errors.name}
-      />
+    <Background>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <GlassPanel>
+          <FormField
+            label="Name"
+            value={name}
+            onChangeText={setName}
+            placeholder="e.g. Milk"
+            error={errors.name}
+          />
 
-      {/* Category toggle */}
-      <Text style={styles.label}>Category</Text>
-      <View style={styles.toggleRow}>
-        {CATEGORIES.map(([value, label]) => (
-          <Pressable
-            key={value}
-            onPress={() => setCategory(value)}
-            style={[styles.toggle, category === value && styles.toggleOn]}
-          >
-            <Text
-              style={[
-                styles.toggleText,
-                category === value && styles.toggleTextOn,
-              ]}
-            >
-              {label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+          {/* Category toggle */}
+          <Text style={styles.label}>Category</Text>
+          <View style={styles.toggleRow}>
+            {CATEGORIES.map(([value, label]) => (
+              <ClayButton
+                key={value}
+                title={label}
+                selected={category === value}
+                onPress={() => setCategory(value)}
+                style={styles.toggle}
+              />
+            ))}
+          </View>
 
-      {/* Expiry date (+ scanner) */}
-      <FormField
-        label="Expiry date"
-        value={expiryDate}
-        onChangeText={setExpiryDate}
-        placeholder="YYYY-MM-DD"
-        keyboardType="numbers-and-punctuation"
-        autoCorrect={false}
-        error={errors.expiryDate}
-      />
-      {validIso(expiryDate.trim()) && (
-        <Text style={styles.hint}>{formatInWords(expiryDate.trim())}</Text>
-      )}
-      {onScanPress && (
-        <AppButton
-          title="📷 Scan expiry date"
-          variant="outline"
-          onPress={onScanPress}
-          style={styles.scanButton}
+          {/* Expiry date (+ scanner) */}
+          <FormField
+            label="Expiry date"
+            value={expiryDate}
+            onChangeText={setExpiryDate}
+            placeholder="YYYY-MM-DD"
+            keyboardType="numbers-and-punctuation"
+            autoCorrect={false}
+            error={errors.expiryDate}
+          />
+          {validIso(expiryDate.trim()) && (
+            <Text style={styles.hint}>{formatInWords(expiryDate.trim())}</Text>
+          )}
+          {onScanPress && (
+            <ClayButton
+              title="📷 Scan expiry date"
+              onPress={onScanPress}
+              style={styles.scanButton}
+            />
+          )}
+
+          {/* Quantity stepper */}
+          <Text style={styles.label}>Quantity</Text>
+          <View style={styles.stepper}>
+            <ClayButton
+              title="−"
+              onPress={() => setQuantity((q) => Math.max(1, q - 1))}
+              style={styles.stepButton}
+            />
+            <Text style={styles.quantity}>{quantity}</Text>
+            <ClayButton
+              title="+"
+              onPress={() => setQuantity((q) => Math.min(99, q + 1))}
+              style={styles.stepButton}
+            />
+          </View>
+
+          <FormField
+            label="Notes (optional)"
+            value={notes}
+            onChangeText={setNotes}
+            placeholder="e.g. Fridge, top shelf"
+            multiline
+            style={styles.notes}
+          />
+        </GlassPanel>
+
+        <ClayButton
+          variant="primary"
+          title={submitLabel}
+          onPress={handleSubmit}
+          style={styles.submit}
         />
-      )}
-
-      {/* Quantity stepper */}
-      <Text style={styles.label}>Quantity</Text>
-      <View style={styles.stepper}>
-        <Pressable
-          style={styles.stepButton}
-          onPress={() => setQuantity((q) => Math.max(1, q - 1))}
-        >
-          <Text style={styles.stepText}>−</Text>
-        </Pressable>
-        <Text style={styles.quantity}>{quantity}</Text>
-        <Pressable
-          style={styles.stepButton}
-          onPress={() => setQuantity((q) => Math.min(99, q + 1))}
-        >
-          <Text style={styles.stepText}>+</Text>
-        </Pressable>
-      </View>
-
-      <FormField
-        label="Notes (optional)"
-        value={notes}
-        onChangeText={setNotes}
-        placeholder="e.g. Fridge, top shelf"
-        multiline
-        style={styles.notes}
-      />
-
-      <AppButton
-        title={submitLabel}
-        onPress={handleSubmit}
-        style={styles.submit}
-      />
-    </ScrollView>
+      </ScrollView>
+    </Background>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F5F5",
-  },
   content: {
     padding: 16,
     paddingBottom: 40,
   },
   label: {
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "700",
     color: colors.text,
-    marginBottom: 6,
+    marginBottom: 8,
   },
   toggleRow: {
     flexDirection: "row",
-    gap: 10,
-    marginBottom: 14,
+    gap: 12,
+    marginBottom: 16,
   },
   toggle: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: "#E0E0E0",
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-  },
-  toggleOn: {
-    borderColor: colors.primary,
-    backgroundColor: "#EEF2FF",
-  },
-  toggleText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: colors.muted,
-  },
-  toggleTextOn: {
-    color: colors.primary,
+    paddingHorizontal: 8,
   },
   hint: {
-    marginTop: -8,
-    marginBottom: 10,
+    marginTop: -6,
+    marginBottom: 12,
     color: colors.muted,
     fontSize: 13,
+    fontWeight: "600",
   },
   scanButton: {
-    marginBottom: 16,
+    marginBottom: 18,
   },
   stepper: {
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
     gap: 18,
-    marginBottom: 16,
+    marginBottom: 18,
   },
   stepButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.5,
-    borderColor: "#E0E0E0",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepText: {
-    fontSize: 24,
-    color: colors.text,
-    lineHeight: 28,
+    width: 56,
+    paddingHorizontal: 0,
+    paddingVertical: 10,
   },
   quantity: {
-    fontSize: 20,
-    fontWeight: "700",
+    fontSize: 22,
+    fontWeight: "800",
     color: colors.text,
-    minWidth: 28,
+    minWidth: 30,
     textAlign: "center",
   },
   notes: {
-    minHeight: 80,
+    minHeight: 90,
     textAlignVertical: "top",
   },
   submit: {
-    marginTop: 8,
+    marginTop: 20,
   },
 });

@@ -1,16 +1,18 @@
 import { StyleSheet, Text, TextInput, View } from "react-native";
-import { colors } from "../../ui/theme.js";
+import { clay, colors, radius } from "../../ui/theme.js";
 
-// Label + input + red error text.
-// Any TextInput prop (value, onChangeText, placeholder, secureTextEntry,
-// keyboardType, multiline...) is passed straight through.
+const ERROR_COLOR = "#D64545"; // darker than colors.red so the text is readable
+
+// Label + soft "pressed-in" clay input + error text.
+// Any TextInput prop (value, onChangeText, placeholder, secureTextEntry...)
+// is passed straight through.
 export default function FormField({ label, error, style, ...inputProps }) {
   return (
     <View style={styles.wrapper}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         style={[styles.input, !!error && styles.inputError, style]}
-        placeholderTextColor="#9E9E9E"
+        placeholderTextColor={colors.muted}
         {...inputProps}
       />
       {!!error && <Text style={styles.error}>{error}</Text>}
@@ -24,26 +26,27 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "700",
     color: colors.text,
-    marginBottom: 6,
+    marginBottom: 8,
   },
   input: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E0E0E0",
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    backgroundColor: colors.bg,
+    borderRadius: radius.button,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
     fontSize: 16,
     color: colors.text,
+    boxShadow: clay.pressed, // sunk-in look
   },
   inputError: {
-    borderColor: "#C62828",
+    borderWidth: 2,
+    borderColor: colors.red,
   },
   error: {
-    color: "#C62828",
+    color: ERROR_COLOR,
     fontSize: 13,
-    marginTop: 4,
+    fontWeight: "600",
+    marginTop: 6,
   },
 });

@@ -1,11 +1,11 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Modal, StyleSheet, View } from "react-native";
+import { Modal } from "react-native";
 
+import { Background } from "../../ui/components.js";
 import DateScanner from "../components/DateScanner";
 import ItemForm from "../components/ItemForm";
 import { useItems } from "../hooks/useItems";
-import { colors } from "../ui/theme.js";
 
 export default function AddItem() {
   const { addItem } = useItems();
@@ -20,16 +20,15 @@ export default function AddItem() {
   }
 
   function handleSave(values) {
-    // values = { name, category, expiryDate, quantity, notes }
     // ItemForm only calls this when the name and the date are valid.
     addItem(values); // id and addedOn are created inside addItem
     router.back();
   }
 
+  // ItemForm draws its own Background and stays mounted under the scanner,
+  // so nothing typed is lost.
   return (
-    <View style={styles.screen}>
-      {/* Name, category, date, quantity and notes all live inside ItemForm.
-          It stays mounted under the scanner, so nothing typed is lost. */}
+    <>
       <ItemForm
         submitLabel="Save item"
         onSubmit={handleSave}
@@ -42,7 +41,7 @@ export default function AddItem() {
         animationType="slide"
         onRequestClose={() => setShowScanner(false)} // Android back button
       >
-        <View style={styles.scannerScreen}>
+        <Background>
           <DateScanner
             onConfirm={(iso) => {
               setScannedDate(iso);
@@ -50,18 +49,8 @@ export default function AddItem() {
             }}
             onCancel={() => setShowScanner(false)} // "Type it myself"
           />
-        </View>
+        </Background>
       </Modal>
-    </View>
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  scannerScreen: {
-    flex: 1,
-    backgroundColor: colors.bg ?? "#F5F5F5", // your theme calls it "bg"
-  },
-});

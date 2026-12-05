@@ -1,46 +1,20 @@
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import {
-  Alert,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { Background, GlassPanel } from "../../../ui/components.js";
 import { colors } from "../../../ui/theme.js";
-import { formatInWords } from "../../../utils/expiry.js";
+import { formatInWords } from "../../../utils/expiry";
+import AppButton from "../../components/AppButton";
 import ItemCard from "../../components/ItemCard";
 import { useItems } from "../../hooks/useItems";
 
-// One row inside the details box: small label + value
+// One row inside the details panel: small label + value
 function DetailRow({ label, value, last }) {
   return (
     <View style={[styles.row, !last && styles.rowBorder]}>
       <Text style={styles.rowLabel}>{label}</Text>
       <Text style={styles.rowValue}>{value}</Text>
     </View>
-  );
-}
-
-// One button. variant = "primary" | "green" | "danger"
-function ActionButton({ title, onPress, variant }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        styles[variant],
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text
-        style={variant === "danger" ? styles.dangerText : styles.buttonText}
-      >
-        {title}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -53,190 +27,128 @@ export default function ItemDetailsScreen() {
   // The item may not exist (wrong id, or just deleted)
   if (!item) {
     return (
-      <View style={styles.notFound}>
-        <Text style={styles.notFoundText}>Item not found</Text>
-        <ActionButton
-          title="Go back"
-          variant="primary"
-          onPress={() => router.back()}
-        />
-      </View>
+      <Background>
+        <View style={styles.notFound}>
+          <Text style={styles.notFoundText}>Item not found</Text>
+          <AppButton title="Go back" onPress={() => router.back()} />
+        </View>
+      </Background>
     );
   }
 
-  // function confirmRemove(title, message, buttonText) {
-  //   Alert.alert(title, message, [
-  //     { text: "Cancel", style: "cancel" },
-  //     {
-  //       text: buttonText,
-  //       style: "destructive",
-  //       onPress: () => {
-  //         router.back(); // leave first, so "Item not found" never flashes
-  //         deleteItem(item.id);
-  //       },
-  //     },
-  //   ]);
-  // }
   function confirmRemove(title, message, buttonText) {
-    const remove = () => {
-      deleteItem(item.id);
-      router.replace("/(tabs)");
-    };
-
-    if (Platform.OS === "web") {
-      const confirmed = window.confirm(`${title}\n\n${message}`);
-
-      if (confirmed) {
-        remove();
-      }
-    } else {
-      Alert.alert(title, message, [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: buttonText,
-          style: "destructive",
-          onPress: remove,
+    Alert.alert(title, message, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: buttonText,
+        style: "destructive",
+        onPress: () => {
+          router.back(); // leave first, so "Item not found" never flashes
+          deleteItem(item.id);
         },
-      ]);
-    }
+      },
+    ]);
   }
+
   const categoryText =
     item.category.charAt(0).toUpperCase() + item.category.slice(1);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      {/* Header title = item name */}
-      <Stack.Screen options={{ title: item.name }} />
+    <Background>
+      <ScrollView contentContainerStyle={styles.content}>
+        {/* Header title = item name */}
+        <Stack.Screen options={{ title: item.name }} />
 
-      {/* Summary card (not pressable: no onPress) */}
-      <ItemCard item={item} />
+        {/* Summary card (not pressable: no onPress) */}
+        <ItemCard item={item} />
 
-      {/* Extra details */}
-      <View style={styles.box}>
-        <DetailRow label="Category" value={categoryText} />
-        <DetailRow label="Quantity" value={String(item.quantity)} />
-        <DetailRow label="Notes" value={item.notes ? item.notes : "No notes"} />
-        <DetailRow
-          label="Added on"
-          value={item.addedOn ? formatInWords(item.addedOn) : "-"}
-          last
-        />
-      </View>
+        {/* Extra details on a glass panel */}
+        <GlassPanel style={styles.panel}>
+          <DetailRow label="Category" value={categoryText} />
+          <DetailRow label="Quantity" value={String(item.quantity)} />
+          <DetailRow
+            label="Notes"
+            value={item.notes ? item.notes : "No notes"}
+          />
+          <DetailRow
+            label="Added on"
+            value={item.addedOn ? formatInWords(item.addedOn) : "-"}
+            last
+          />
+        </GlassPanel>
 
-      {/* Actions */}
-      <View style={styles.actions}>
-        <ActionButton
-          title="Edit"
-          variant="primary"
-          onPress={() =>
-            router.push({ pathname: "/edit/[id]", params: { id: item.id } })
-          }
-        />
-
-        <ActionButton
-          title="Mark as used"
-          variant="green"
-          onPress={() =>
-            confirmRemove(
-              "Mark as used?",
-              `${item.name} will be removed from your list.`,
-              "Mark as used",
-            )
-          }
-        />
-
-        <ActionButton
-          title="Delete"
-          variant="danger"
-          onPress={() =>
-            confirmRemove(
-              "Delete item?",
-              `Delete ${item.name}? This cannot be undone.`,
-              "Delete",
-            )
-          }
-        />
-      </View>
-    </ScrollView>
+        {/* Actions */}
+        <View style={styles.actions}>
+          <AppButton
+            title="Edit"
+            variant="primary"
+            onPress={() =>
+              router.push({ pathname: "/edit/[id]", params: { id: item.id } })
+            }
+          />
+          <AppButton
+            title="Mark as used"
+            variant="green"
+            onPress={() =>
+              confirmRemove(
+                "Mark as used?",
+                `${item.name} will be removed from your list.`,
+                "Mark as used",
+              )
+            }
+          />
+          <AppButton
+            title="Delete"
+            variant="danger"
+            onPress={() =>
+              confirmRemove(
+                "Delete item?",
+                `Delete ${item.name}? This cannot be undone.`,
+                "Delete",
+              )
+            }
+          />
+        </View>
+      </ScrollView>
+    </Background>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F5F5",
-  },
   content: {
     paddingTop: 12,
-    paddingBottom: 32,
+    paddingBottom: 40,
   },
-
-  // details box
-  box: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
+  panel: {
     marginHorizontal: 16,
     marginTop: 8,
-    paddingHorizontal: 16,
-    elevation: 2,
+    paddingVertical: 6,
   },
   row: {
     paddingVertical: 14,
   },
   rowBorder: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E0E0E0",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(107,116,148,0.18)",
   },
   rowLabel: {
     fontSize: 12,
+    fontWeight: "700",
     color: colors.muted,
     marginBottom: 2,
     textTransform: "uppercase",
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
   },
   rowValue: {
     fontSize: 16,
+    fontWeight: "600",
     color: colors.text,
   },
-
-  // buttons
   actions: {
     marginHorizontal: 16,
-    marginTop: 20,
-    gap: 12,
+    marginTop: 22,
+    gap: 14,
   },
-  button: {
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 12,
-    alignItems: "center",
-  },
-  pressed: {
-    opacity: 0.75, // look while the finger is down
-  },
-  primary: {
-    backgroundColor: colors.primary,
-  },
-  green: {
-    backgroundColor: "#2E7D32",
-  },
-  danger: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.5,
-    borderColor: "#C62828",
-  },
-  buttonText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  dangerText: {
-    color: "#C62828",
-    fontSize: 16,
-    fontWeight: "700",
-  },
-
-  // not found
   notFound: {
     flex: 1,
     alignItems: "center",

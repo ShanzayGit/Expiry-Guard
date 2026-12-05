@@ -1,31 +1,16 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StatusPill } from "../../ui/components.js";
+import { colors } from "../../ui/theme.js";
 
-// All status colors and labels live here, so one edit changes everywhere.
+// expired -> red, soon (0 to 7 days) -> yellow, safe -> green
+// "key" is the name of the color in ui/theme.js
 export const STATUS_STYLES = {
-  expired: { label: "Expired", color: "#C62828", background: "#FDECEA" },
-  soon: { label: "Expiring soon", color: "#E65100", background: "#FFF3E0" },
-  safe: { label: "Safe", color: "#2E7D32", background: "#E8F5E9" },
+  expired: { label: "Expired", key: "red", color: colors.red },
+  soon: { label: "Expiring soon", key: "yellow", color: colors.yellow },
+  safe: { label: "Safe", key: "green", color: colors.green },
 };
 
+// Your StatusPill, fed from the status name
 export default function StatusBadge({ status }) {
   const style = STATUS_STYLES[status] || STATUS_STYLES.safe;
-
-  return (
-    <View style={[styles.badge, { backgroundColor: style.background }]}>
-      <Text style={[styles.text, { color: style.color }]}>{style.label}</Text>
-    </View>
-  );
+  return <StatusPill status={style.key} label={style.label} />;
 }
-
-const styles = StyleSheet.create({
-  badge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    alignSelf: "flex-start",
-  },
-  text: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
-});

@@ -1,84 +1,84 @@
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { colors } from "../../../ui/theme.js";
-import ItemCard from "../../components/ItemCard.js";
+import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { Background, ClayButton, GlassPanel } from "../../../ui/components.js";
+import { clay, colors } from "../../../ui/theme.js";
+import ItemCard from "../../components/ItemCard";
 import SummaryCard from "../../components/SummaryCard";
 import { dummyUser } from "../../data/dummyData";
 import { useItems } from "../../hooks/useItems";
-console.log(colors);
+
 export default function HomeScreen() {
   const { items } = useItems();
   const user = dummyUser.id ? dummyUser.name : "User";
 
+  // Copy the list first ([...items]). sort() and splice() change the array
+  // they are called on, which would change your real items list.
   const soretedList = [...items].sort((a, b) => {
     return new Date(a.expiryDate) - new Date(b.expiryDate);
   });
 
+  // slice() takes the first 4 without removing anything
   const newSlicedList = soretedList.slice(0, 4);
 
   function openItem(id) {
-    router.push({ pathname: "Details/[id]", params: { id } });
+    router.push({ pathname: "/Details/[id]", params: { id } });
   }
 
   return (
-    <View style={styles.screen}>
+    <Background>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
+        <GlassPanel style={styles.header}>
           <Text style={styles.greeting}>Hello {user}!</Text>
           <Text style={styles.subtitle}>Here is your expiry overview</Text>
-        </View>
+        </GlassPanel>
 
-        <View>
-          <SummaryCard />
-        </View>
+        <SummaryCard />
 
-        <View style={styles.listSection}>
-          <Text style={styles.sectionTitle}>Closest to expiry</Text>
+        <Text style={styles.sectionTitle}>Closest to expiry</Text>
 
-          {newSlicedList.length === 0 ? (
-            <Text style={styles.empty}>No items yet. Add your first one.</Text>
-          ) : (
-            newSlicedList.map((item) => (
-              <ItemCard
-                key={item.id}
-                item={item}
-                onPress={() => openItem(item.id)}
-              />
-            ))
-          )}
-        </View>
+        {/* Only 4 cards, so a plain map is enough (no FlatList inside ScrollView) */}
+        {newSlicedList.length === 0 ? (
+          <Text style={styles.empty}>No items yet. Add your first one.</Text>
+        ) : (
+          newSlicedList.map((item) => (
+            <ItemCard
+              key={item.id}
+              item={item}
+              onPress={() => openItem(item.id)}
+            />
+          ))
+        )}
 
         {newSlicedList.length > 0 && (
-          <Pressable
-            style={({ pressed }) => [styles.viewAll, pressed && styles.pressed]}
+          <ClayButton
+            title="View All Items"
             onPress={() => router.push("/item")}
-          >
-            <Text style={styles.viewAllText}>View All Items</Text>
-          </Pressable>
+            style={styles.viewAll}
+          />
         )}
       </ScrollView>
 
+      {/* Floating + button: the way to reach Add item */}
       <Pressable
-        style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
         onPress={() => router.push("/AddItem")}
+        style={({ pressed }) => [
+          styles.fab,
+          { boxShadow: pressed ? clay.pressed : clay.raised },
+        ]}
       >
         <Text style={styles.fabText}>+</Text>
       </Pressable>
-    </View>
+    </Background>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#F5F5F5",
-  },
   content: {
-    paddingBottom: 100, // space so the + button never covers the last card
+    paddingBottom: 110, // space so the + button never covers the last card
   },
   header: {
     marginHorizontal: 16,
-    marginTop: 20,
+    marginTop: 16,
   },
   greeting: {
     fontSize: 26,
@@ -90,14 +90,12 @@ const styles = StyleSheet.create({
     color: colors.muted,
     marginTop: 2,
   },
-  listSection: {
-    marginTop: 4,
-  },
   sectionTitle: {
-    marginHorizontal: 16,
-    marginBottom: 6,
+    marginHorizontal: 20,
+    marginTop: 4,
+    marginBottom: 4,
     fontSize: 18,
-    fontWeight: "700",
+    fontWeight: "800",
     color: colors.text,
   },
   empty: {
@@ -107,37 +105,22 @@ const styles = StyleSheet.create({
   },
   viewAll: {
     marginHorizontal: 16,
-    marginTop: 12,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    alignItems: "center",
-  },
-  viewAllText: {
-    color: colors.primary,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  pressed: {
-    opacity: 0.75,
+    marginTop: 14,
   },
   fab: {
     position: "absolute",
-    right: 20,
+    right: 22,
     bottom: 24,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 62,
+    height: 62,
+    borderRadius: 31,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
-    elevation: 6,
   },
   fabText: {
     color: "#FFFFFF",
-    fontSize: 32,
-    lineHeight: 36,
-    fontWeight: "400",
+    fontSize: 34,
+    lineHeight: 38,
   },
 });
