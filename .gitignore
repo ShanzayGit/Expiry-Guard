@@ -41,3 +41,28 @@ example
 # generated native folders
 /ios
 /android
+node_modules/
+.expo/
+dist/
+web-build/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+
+# Generated native folders (if you use prebuild)
+android/
+ios/
+
+# Supabase local
+supabase/.env
+supabase/.temp/
