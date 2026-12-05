@@ -1,7 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { colors } from "../../../ui/theme.js";
-// import { ItemsProvider } from "../../context/ItemsContext.js";
+import { colors } from "../../ui/theme.js";
 
 const ICONS = {
   index: ["home", "home-outline"],
@@ -27,10 +26,9 @@ export default function TabsLayout() {
         },
       })}
     >
-      {/* file name -> tab. "index" is the first tab (Home). */}
       <Tabs.Screen name="index" options={{ title: "Home" }} />
       <Tabs.Screen name="item" options={{ title: "Items" }} />
-      <Tabs.Screen name="alert" options={{ title: "Alerts" }} />
+      <Tabs.Screen name="alerts" options={{ title: "Alerts" }} />
       <Tabs.Screen name="profile" options={{ title: "Profile" }} />
     </Tabs>
   );

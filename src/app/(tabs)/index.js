@@ -60,7 +60,7 @@ export default function HomeScreen() {
 
       <Pressable
         style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
-        onPress={() => router.push("/Additem")}
+        onPress={() => router.push("/AddItem")}
       >
         <Text style={styles.fabText}>+</Text>
       </Pressable>

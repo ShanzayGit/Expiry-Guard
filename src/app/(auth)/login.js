@@ -1,30 +1,124 @@
 import { router } from "expo-router";
-import { Button, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+
+import { colors } from "../../../ui/theme.js";
+import AppButton from "../../components/AppButton";
+import FormField from "../../components/FormField";
 import { useAuth } from "../../context/AuthContext";
 
-// PLACEHOLDER: replace with your real Login form.
-export default function LoginScreen() {
+const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+export default function loginScreen() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const { login } = useAuth();
+  const [error, setError] = useState({});
+  function handleLogin() {
+    const found = {};
 
+    if (!email.trim()) {
+      found.email = "Email is required";
+    } else if (!EMAIL_PATTERN.test(email.trim())) {
+      found.email = "Enter a valid email address";
+    }
+
+    if (!password) {
+      found.password = "Password is required";
+    }
+
+    setError(found);
+    if (Object.keys(found).length > 0) return;
+    login(email);
+  }
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Login</Text>
-      <Text style={styles.text}>Placeholder screen</Text>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
+      <Text style={styles.logo}>🛡️</Text>
+      <Text style={styles.title}>Welcome back</Text>
+      <Text style={styles.subtitle}>Log in to see your items</Text>
 
-      {/* login() sets the user; the root layout then moves you to Home */}
-      <View style={styles.gap}>
-        <Button title="Login (pretend)" onPress={() => login()} />
+      <View style={styles.form}>
+        <FormField
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          placeholder="you@example.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          error={error.email}
+        />
+        <FormField
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          placeholder="Your password"
+          secureTextEntry
+          autoCapitalize="none"
+          error={error.password}
+        />
+
+        <AppButton title="Log in" onPress={handleLogin} style={styles.button} />
       </View>
-      <View style={styles.gap}>
-        <Button title="Go to Sign up" onPress={() => router.push("/signup")} />
+
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>Don't have an account? </Text>
+        <Pressable onPress={() => router.push("/signup")}>
+          <Text style={styles.link}>Sign up</Text>
+        </Pressable>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: "center", padding: 24 },
-  title: { fontSize: 26, fontWeight: "800", textAlign: "center" },
-  text: { textAlign: "center", color: "#757575", marginBottom: 16 },
-  gap: { marginBottom: 12 },
+  screen: {
+    flex: 1,
+    backgroundColor: "#F5F5F5",
+  },
+  content: {
+    flexGrow: 1,
+    justifyContent: "center",
+    padding: 24,
+  },
+  logo: {
+    fontSize: 56,
+    textAlign: "center",
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: colors.text,
+    textAlign: "center",
+    marginTop: 8,
+  },
+  subtitle: {
+    fontSize: 15,
+    color: colors.muted,
+    textAlign: "center",
+    marginBottom: 28,
+  },
+  form: {
+    marginBottom: 8,
+  },
+  button: {
+    marginTop: 8,
+  },
+  footer: {
+    flexDirection: "row",
+    justifyContent: "center",
+    marginTop: 20,
+  },
+  footerText: {
+    color: colors.muted,
+    fontSize: 15,
+  },
+  link: {
+    color: colors.primary,
+    fontSize: 15,
+    fontWeight: "700",
+  },
 });

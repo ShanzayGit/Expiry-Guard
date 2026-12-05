@@ -1,10 +1,13 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { colors } from "../../ui/theme.js";
 import { formatInWords, validIso } from "../../utils/expiry";
 import AppButton from "./AppButton";
 import FormField from "./FormField";
-
+const CATEGORIES = [
+  ["food", "🍎 Food"],
+  ["medicine", "💊 Medicine"],
+];
 export default function ItemForm({
   initialValues = {},
   onSubmit,
@@ -12,12 +15,12 @@ export default function ItemForm({
   onScanPress,
   scannedDate,
 }) {
-  const [name, setname] = usestate(initialValues.name || "");
-  const [category, setCategory] = usestate(initialValues.category || "");
-  const [quantity, setQuantity] = usestate(initialValues.quantity || "");
-  const [expiryDate, setExpiryDate] = usestate(initialValues.expiryDate || "");
-  const [notes, setNotes] = usestate(initialValues.notes || "");
-  const [error, setError] = usestate({});
+  const [name, setName] = useState(initialValues.name || "");
+  const [category, setCategory] = useState(initialValues.category || "");
+  const [quantity, setQuantity] = useState(initialValues.quantity || "");
+  const [expiryDate, setExpiryDate] = useState(initialValues.expiryDate || "");
+  const [notes, setNotes] = useState(initialValues.notes || "");
+  const [errors, setErrors] = useState({});
   useEffect(() => {
     if (scannedDate) {
       setExpiryDate(scannedDate);
@@ -30,12 +33,12 @@ export default function ItemForm({
     if (!name.trim()) found.name = "name is required";
     if (!expiryDate.trim()) found.expiryDate = "Enter a valid expiry date";
 
-    setError(found);
-    return found.length;
+    setErrors(found);
+    return found;
   }
-  function handelSubmit() {
-    const errorLength = validate();
-    if (error.Length !== 0) return;
+  function handleSubmit() {
+    const error = validate();
+    if (error.name || error.expiryDate) return;
     onSubmit({
       name: name.trim(),
       category,

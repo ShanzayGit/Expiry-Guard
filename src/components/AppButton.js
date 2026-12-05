@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from "react-native";
-import { colors } from "../ui/theme.js";
+import { colors } from "../../ui/theme.js";
 
 // variant: "primary" (filled) | "green" (filled) | "outline" | "danger"
 export default function AppButton({

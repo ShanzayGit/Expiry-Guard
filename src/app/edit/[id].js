@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
+import { colors } from "../../../ui/theme.js";
 import AppButton from "../../components/AppButton";
 import ItemForm from "../../components/ItemForm";
 import { useItems } from "../../hooks/useItems";
-import { colors } from "../../ui/theme.js";
 
 export default function EditItemScreen() {
   const { id } = useLocalSearchParams(); // always a string
