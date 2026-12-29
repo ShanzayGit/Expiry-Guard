@@ -4,11 +4,15 @@ import { FlatList, StyleSheet, Text, TextInput } from "react-native";
 import { Background, GlassPanel } from "../../../ui/components.js";
 import { colors } from "../../../ui/theme.js";
 import ItemCard from "../../components/ItemCard";
+import LoadingScreen from "../../components/LoadingScreen";
 import { useItems } from "../../hooks/useItems";
 
 export default function ItemsScreen() {
-  const { items } = useItems();
+  const { items, loading, error, refresh } = useItems();
   const [searchText, setSearchText] = useState("");
+
+  if (loading || error)
+    return <LoadingScreen error={error} onRetry={refresh} />;
 
   // Search by name OR category (food / medicine)
   const query = searchText.trim().toLowerCase();
@@ -19,7 +23,7 @@ export default function ItemsScreen() {
   );
 
   function openItem(id) {
-    router.push({ pathname: "/Details/[id]", params: { id } });
+    router.push({ pathname: "/screens/[id]", params: { id } });
   }
 
   return (
