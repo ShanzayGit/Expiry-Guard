@@ -5,6 +5,7 @@ import { Background, ClayCard } from "../../../ui/components.js";
 import { clay, colors } from "../../../ui/theme.js";
 import { daysLeft, expiryStatus } from "../../../utils/expiry";
 import LoadingScreen from "../../components/LoadingScreen";
+
 import { STATUS_STYLES } from "../../components/StatusBadge";
 import { useItems } from "../../hooks/useItems";
 
@@ -55,7 +56,7 @@ export default function AlertsScreen() {
   }
 
   function openItem(id) {
-    router.push({ pathname: "/screens/[id]", params: { id } });
+    router.push({ pathname: "/Details/[id]", params: { id } });
   }
 
   return (

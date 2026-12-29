@@ -1,6 +1,14 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { Background, ClayButton, GlassPanel } from "../../../ui/components.js";
 import { colors } from "../../../ui/theme.js";
@@ -49,56 +57,61 @@ export default function LoginScreen() {
   }
 
   return (
-    <Background>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={styles.logo}>🛡️</Text>
-        <Text style={styles.title}>Welcome back</Text>
-        <Text style={styles.subtitle}>Log in to see your items</Text>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={{ flex: 1 }}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
+    >
+      <Background>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={styles.logo}>🛡️</Text>
+          <Text style={styles.title}>Welcome back</Text>
+          <Text style={styles.subtitle}>Log in to see your items</Text>
 
-        <GlassPanel>
-          <FormField
-            label="Email"
-            value={email}
-            onChangeText={setEmail}
-            placeholder="you@example.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            error={errors.email}
-          />
-          <FormField
-            label="Password"
-            value={password}
-            onChangeText={setPassword}
-            placeholder="Your password"
-            secureTextEntry
-            autoCapitalize="none"
-            autoComplete="current-password"
-            error={errors.password}
-          />
+          <GlassPanel>
+            <FormField
+              label="Email"
+              value={email}
+              onChangeText={setEmail}
+              placeholder="you@example.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              error={errors.email}
+            />
+            <FormField
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Your password"
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="current-password"
+              error={errors.password}
+            />
 
-          {!!formError && <Text style={styles.formError}>{formError}</Text>}
+            {!!formError && <Text style={styles.formError}>{formError}</Text>}
 
-          <ClayButton
-            variant="primary"
-            title={submitting ? "Logging in..." : "Log in"}
-            onPress={handleLogin}
-            style={styles.button}
-          />
-        </GlassPanel>
-
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>Don't have an account? </Text>
-          <Pressable onPress={() => router.push("/signup")}>
-            <Text style={styles.link}>Sign up</Text>
-          </Pressable>
-        </View>
-      </ScrollView>
-    </Background>
+            <ClayButton
+              variant="primary"
+              title={submitting ? "Logging in..." : "Log in"}
+              onPress={handleLogin}
+              style={styles.button}
+            />
+          </GlassPanel>
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>Don't have an account? </Text>
+            <Pressable onPress={() => router.push("/signup")}>
+              <Text style={styles.link}>Sign up</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </Background>
+    </KeyboardAvoidingView>
   );
 }
 

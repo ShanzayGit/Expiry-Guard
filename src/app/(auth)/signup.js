@@ -2,6 +2,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,10 +11,10 @@ import {
   View,
 } from "react-native";
 
+import { Background, ClayButton, GlassPanel } from "../../../ui/components.js";
+import { colors } from "../../../ui/theme.js";
 import FormField from "../../components/FormField";
 import { useAuth } from "../../context/AuthContext";
-import { Background, ClayButton, GlassPanel } from "../../ui/components.js";
-import { colors } from "../../ui/theme.js";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 const ERROR_COLOR = "#D64545";
@@ -87,73 +89,79 @@ export default function SignupScreen() {
   }
 
   return (
-    <Background>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={styles.title}>Create account</Text>
-        <Text style={styles.subtitle}>Start tracking expiry dates</Text>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={{ flex: 1 }}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
+    >
+      <Background>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={styles.title}>Create account</Text>
+          <Text style={styles.subtitle}>Start tracking expiry dates</Text>
 
-        <GlassPanel>
-          <FormField
-            label="Name"
-            value={name}
-            onChangeText={setName}
-            placeholder="Your name"
-            autoComplete="name"
-            error={errors.name}
-          />
-          <FormField
-            label="Email"
-            value={email}
-            onChangeText={setEmail}
-            placeholder="you@example.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            error={errors.email}
-          />
-          <FormField
-            label="Password"
-            value={password}
-            onChangeText={setPassword}
-            placeholder="8+ characters, letters and numbers"
-            secureTextEntry
-            autoCapitalize="none"
-            autoComplete="new-password"
-            error={errors.password}
-          />
-          <FormField
-            label="Confirm password"
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-            placeholder="Type the password again"
-            secureTextEntry
-            autoCapitalize="none"
-            autoComplete="new-password"
-            error={errors.confirmPassword}
-          />
+          <GlassPanel>
+            <FormField
+              label="Name"
+              value={name}
+              onChangeText={setName}
+              placeholder="Your name"
+              autoComplete="name"
+              error={errors.name}
+            />
+            <FormField
+              label="Email"
+              value={email}
+              onChangeText={setEmail}
+              placeholder="you@example.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              error={errors.email}
+            />
+            <FormField
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              placeholder="8+ characters, letters and numbers"
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="new-password"
+              error={errors.password}
+            />
+            <FormField
+              label="Confirm password"
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              placeholder="Type the password again"
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="new-password"
+              error={errors.confirmPassword}
+            />
 
-          {!!formError && <Text style={styles.formError}>{formError}</Text>}
+            {!!formError && <Text style={styles.formError}>{formError}</Text>}
 
-          <ClayButton
-            variant="primary"
-            title={submitting ? "Creating account..." : "Sign up"}
-            onPress={handleSignup}
-            style={styles.button}
-          />
-        </GlassPanel>
+            <ClayButton
+              variant="primary"
+              title={submitting ? "Creating account..." : "Sign up"}
+              onPress={handleSignup}
+              style={styles.button}
+            />
+          </GlassPanel>
 
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>Already have an account? </Text>
-          <Pressable onPress={() => router.replace("/login")}>
-            <Text style={styles.link}>Log in</Text>
-          </Pressable>
-        </View>
-      </ScrollView>
-    </Background>
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>Already have an account? </Text>
+            <Pressable onPress={() => router.replace("/login")}>
+              <Text style={styles.link}>Log in</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </Background>
+    </KeyboardAvoidingView>
   );
 }
 

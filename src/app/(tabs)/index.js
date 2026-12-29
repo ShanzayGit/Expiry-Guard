@@ -26,7 +26,7 @@ export default function HomeScreen() {
   const newSlicedList = soretedList.slice(0, 4);
 
   function openItem(id) {
-    router.push({ pathname: "/screens/[id]", params: { id } });
+    router.push({ pathname: "/Details/[id]", params: { id } });
   }
 
   return (
@@ -57,7 +57,7 @@ export default function HomeScreen() {
         {newSlicedList.length > 0 && (
           <ClayButton
             title="View All Items"
-            onPress={() => router.push("/items")}
+            onPress={() => router.push("/item")}
             style={styles.viewAll}
           />
         )}
@@ -65,7 +65,7 @@ export default function HomeScreen() {
 
       {/* Floating + button: the way to reach Add item */}
       <Pressable
-        onPress={() => router.push("/add-item")}
+        onPress={() => router.push("/AddItem")}
         style={({ pressed }) => [
           styles.fab,
           { boxShadow: pressed ? clay.pressed : clay.raised },

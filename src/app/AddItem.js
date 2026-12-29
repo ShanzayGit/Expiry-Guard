@@ -20,17 +20,16 @@ export default function AddItem() {
     setShowScanner(true);
   }
 
-  function handleSave(values) {
-    if(saving)
-      return;
+  async function handleSave(values) {
+    if (saving) return;
     setSaving(true);
-    try{
+    try {
       await addItem(values);
       router.back();
-    }catch(error){
-      Alert.alert("Could not save",error.message);
+    } catch (error) {
+      Alert.alert("Could not save", error.message);
       setSaving(false);
-    };
+    }
   }
 
   // ItemForm draws its own Background and stays mounted under the scanner,

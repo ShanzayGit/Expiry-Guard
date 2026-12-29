@@ -1,16 +1,16 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Alert, StyleSheet, Text, View } from "react-native";
 
+import { useState } from "react";
 import { Background } from "../../../ui/components.js";
 import { colors } from "../../../ui/theme.js";
 import AppButton from "../../components/AppButton";
 import ItemForm from "../../components/ItemForm";
 import { useItems } from "../../hooks/useItems";
-
 export default function EditItemScreen() {
   const { id } = useLocalSearchParams(); // always a string
   const { items, updateItem } = useItems();
-const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const item = items.find((i) => i.id === id);
 
@@ -26,16 +26,14 @@ const [saving, setSaving] = useState(false);
     );
   }
 
-  function handleUpdate(values) {
-    if(saving)
-      return;
+  async function handleUpdate(values) {
+    if (saving) return;
     setSaving(true);
-    try{
-       await     updateItem(item.id, values); // only the changed fields are needed
-    router.back();
-    }
-    catch(error){
-      Alert.alert("Could not update",error.message);
+    try {
+      await updateItem(item.id, values); // only the changed fields are needed
+      router.back();
+    } catch (error) {
+      Alert.alert("Could not update", error.message);
       setSaving(false);
     }
   }
