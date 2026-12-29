@@ -1,8 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-  KeyboardAvoidingView,
-  Platform,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,27 +9,34 @@ import {
   View,
 } from "react-native";
 
-import { Background, ClayButton, GlassPanel } from "../../../ui/components.js";
-import { colors } from "../../../ui/theme.js";
 import FormField from "../../components/FormField";
 import { useAuth } from "../../context/AuthContext";
+import { Background, ClayButton, GlassPanel } from "../../ui/components.js";
+import { colors } from "../../ui/theme.js";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+const ERROR_COLOR = "#D64545";
 
 export default function SignupScreen() {
-  const { signup } = useAuth();
+  const { signUp } = useAuth();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSignup() {
+  async function handleSignup() {
+    if (submitting) return; // ignore double taps
+
     const found = {};
 
     if (!name.trim()) {
       found.name = "Name is required";
+    } else if (name.trim().length > 60) {
+      found.name = "Use at most 60 characters";
     }
 
     if (!email.trim()) {
@@ -41,8 +47,12 @@ export default function SignupScreen() {
 
     if (!password) {
       found.password = "Password is required";
-    } else if (password.length < 6) {
-      found.password = "Use at least 6 characters";
+    } else if (password.length < 8) {
+      found.password = "Use at least 8 characters";
+    } else if (password.length > 72) {
+      found.password = "Use at most 72 characters";
+    } else if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      found.password = "Use letters and numbers";
     }
 
     if (confirmPassword !== password) {
@@ -50,89 +60,104 @@ export default function SignupScreen() {
     }
 
     setErrors(found);
+    setFormError("");
     if (Object.keys(found).length > 0) return;
 
-    signup(name.trim(), email.trim());
+    setSubmitting(true);
+    try {
+      const { needsEmailConfirmation } = await signUp(
+        name.trim(),
+        email.trim().toLowerCase(),
+        password,
+      );
+
+      if (needsEmailConfirmation) {
+        // Only happens while "Confirm email" is ON in Supabase
+        Alert.alert(
+          "Check your email",
+          "We sent you a confirmation link. Confirm your email, then log in.",
+        );
+        router.replace("/login");
+      }
+      // Otherwise the root layout moves you to Home by itself.
+    } catch (error) {
+      setFormError(error.message);
+      setSubmitting(false);
+    }
   }
 
   return (
     <Background>
-      <KeyboardAvoidingView
-        style={styles.keyboard}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
       >
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <Text style={styles.title}>Create account</Text>
-          <Text style={styles.subtitle}>Start tracking expiry dates</Text>
+        <Text style={styles.title}>Create account</Text>
+        <Text style={styles.subtitle}>Start tracking expiry dates</Text>
 
-          <GlassPanel>
-            <FormField
-              label="Name"
-              value={name}
-              onChangeText={setName}
-              placeholder="Your name"
-              error={errors.name}
-            />
+        <GlassPanel>
+          <FormField
+            label="Name"
+            value={name}
+            onChangeText={setName}
+            placeholder="Your name"
+            autoComplete="name"
+            error={errors.name}
+          />
+          <FormField
+            label="Email"
+            value={email}
+            onChangeText={setEmail}
+            placeholder="you@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            error={errors.email}
+          />
+          <FormField
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            placeholder="8+ characters, letters and numbers"
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="new-password"
+            error={errors.password}
+          />
+          <FormField
+            label="Confirm password"
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            placeholder="Type the password again"
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="new-password"
+            error={errors.confirmPassword}
+          />
 
-            <FormField
-              label="Email"
-              value={email}
-              onChangeText={setEmail}
-              placeholder="you@example.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              error={errors.email}
-            />
+          {!!formError && <Text style={styles.formError}>{formError}</Text>}
 
-            <FormField
-              label="Password"
-              value={password}
-              onChangeText={setPassword}
-              placeholder="At least 6 characters"
-              secureTextEntry
-              autoCapitalize="none"
-              error={errors.password}
-            />
+          <ClayButton
+            variant="primary"
+            title={submitting ? "Creating account..." : "Sign up"}
+            onPress={handleSignup}
+            style={styles.button}
+          />
+        </GlassPanel>
 
-            <FormField
-              label="Confirm password"
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              placeholder="Type the password again"
-              secureTextEntry
-              autoCapitalize="none"
-              error={errors.confirmPassword}
-            />
-
-            <ClayButton
-              variant="primary"
-              title="Sign up"
-              onPress={handleSignup}
-              style={styles.button}
-            />
-          </GlassPanel>
-
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>Already have an account? </Text>
-            <Pressable onPress={() => router.replace("/login")}>
-              <Text style={styles.link}>Log in</Text>
-            </Pressable>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>Already have an account? </Text>
+          <Pressable onPress={() => router.replace("/login")}>
+            <Text style={styles.link}>Log in</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
     </Background>
   );
 }
 
 const styles = StyleSheet.create({
-  keyboard: {
-    flex: 1,
-  },
   content: {
     flexGrow: 1,
     justifyContent: "center",
@@ -149,6 +174,13 @@ const styles = StyleSheet.create({
     color: colors.muted,
     textAlign: "center",
     marginBottom: 22,
+  },
+  formError: {
+    color: ERROR_COLOR,
+    fontSize: 14,
+    fontWeight: "600",
+    textAlign: "center",
+    marginBottom: 6,
   },
   button: {
     marginTop: 8,

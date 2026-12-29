@@ -1,14 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import {
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Background, ClayButton, GlassPanel } from "../../../ui/components.js";
 import { colors } from "../../../ui/theme.js";
@@ -16,15 +8,20 @@ import FormField from "../../components/FormField";
 import { useAuth } from "../../context/AuthContext";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+const ERROR_COLOR = "#D64545";
 
 export default function LoginScreen() {
-  const { login } = useAuth();
+  const { signIn } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState(""); // message from the server
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleLogin() {
+  async function handleLogin() {
+    if (submitting) return; // ignore double taps
+
     const found = {};
 
     if (!email.trim()) {
@@ -38,72 +35,74 @@ export default function LoginScreen() {
     }
 
     setErrors(found);
+    setFormError("");
     if (Object.keys(found).length > 0) return;
 
-    login(email.trim());
+    setSubmitting(true);
+    try {
+      await signIn(email.trim().toLowerCase(), password);
+      // On success the root layout moves you to Home by itself.
+    } catch (error) {
+      setFormError(error.message);
+      setSubmitting(false);
+    }
   }
 
   return (
     <Background>
-      <KeyboardAvoidingView
-        style={styles.keyboard}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
       >
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <Text style={styles.logo}>🛡️</Text>
-          <Text style={styles.title}>Welcome back</Text>
-          <Text style={styles.subtitle}>Log in to see your items</Text>
+        <Text style={styles.logo}>🛡️</Text>
+        <Text style={styles.title}>Welcome back</Text>
+        <Text style={styles.subtitle}>Log in to see your items</Text>
 
-          <GlassPanel>
-            <FormField
-              label="Email"
-              value={email}
-              onChangeText={setEmail}
-              placeholder="you@example.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              error={errors.email}
-            />
+        <GlassPanel>
+          <FormField
+            label="Email"
+            value={email}
+            onChangeText={setEmail}
+            placeholder="you@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            error={errors.email}
+          />
+          <FormField
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Your password"
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="current-password"
+            error={errors.password}
+          />
 
-            <FormField
-              label="Password"
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Your password"
-              secureTextEntry
-              autoCapitalize="none"
-              error={errors.password}
-            />
+          {!!formError && <Text style={styles.formError}>{formError}</Text>}
 
-            <ClayButton
-              variant="primary"
-              title="Log in"
-              onPress={handleLogin}
-              style={styles.button}
-            />
-          </GlassPanel>
+          <ClayButton
+            variant="primary"
+            title={submitting ? "Logging in..." : "Log in"}
+            onPress={handleLogin}
+            style={styles.button}
+          />
+        </GlassPanel>
 
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>Don't have an account? </Text>
-            <Pressable onPress={() => router.push("/signup")}>
-              <Text style={styles.link}>Sign up</Text>
-            </Pressable>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>Don't have an account? </Text>
+          <Pressable onPress={() => router.push("/signup")}>
+            <Text style={styles.link}>Sign up</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
     </Background>
   );
 }
 
 const styles = StyleSheet.create({
-  keyboard: {
-    flex: 1,
-  },
   content: {
     flexGrow: 1,
     justifyContent: "center",
@@ -125,6 +124,13 @@ const styles = StyleSheet.create({
     color: colors.muted,
     textAlign: "center",
     marginBottom: 24,
+  },
+  formError: {
+    color: ERROR_COLOR,
+    fontSize: 14,
+    fontWeight: "600",
+    textAlign: "center",
+    marginBottom: 6,
   },
   button: {
     marginTop: 8,
