@@ -10,6 +10,7 @@ import { useItems } from "../../hooks/useItems";
 export default function EditItemScreen() {
   const { id } = useLocalSearchParams(); // always a string
   const { items, updateItem } = useItems();
+const [saving, setSaving] = useState(false);
 
   const item = items.find((i) => i.id === id);
 
@@ -26,15 +27,24 @@ export default function EditItemScreen() {
   }
 
   function handleUpdate(values) {
-    updateItem(item.id, values); // only the changed fields are needed
+    if(saving)
+      return;
+    setSaving(true);
+    try{
+       await     updateItem(item.id, values); // only the changed fields are needed
     router.back();
+    }
+    catch(error){
+      Alert.alert("Could not update",error.message);
+      setSaving(false);
+    }
   }
 
   // ItemForm already draws the Background
   return (
     <ItemForm
       initialValues={item}
-      submitLabel="Update item"
+      submitLabel={saving ? "Updating..." : "Update item"}
       onSubmit={handleUpdate}
     />
   );
