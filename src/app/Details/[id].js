@@ -42,9 +42,17 @@ export default function ItemDetailsScreen() {
       {
         text: buttonText,
         style: "destructive",
-        onPress: () => {
-          router.back(); // leave first, so "Item not found" never flashes
-          deleteItem(item.id);
+        onPress: async () => {
+          router.back();
+
+          try {
+            await deleteItem(item.id);
+          } catch (error) {
+            Alert.alert(
+              "Could not delete",
+              error?.message || "Something went wrong. Please try again.",
+            );
+          }
         },
       },
     ]);

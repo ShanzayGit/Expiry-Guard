@@ -4,6 +4,7 @@ import { Pressable, SectionList, StyleSheet, Text, View } from "react-native";
 import { Background, ClayCard } from "../../../ui/components.js";
 import { clay, colors } from "../../../ui/theme.js";
 import { daysLeft, expiryStatus } from "../../../utils/expiry";
+import LoadingScreen from "../../components/LoadingScreen";
 import { STATUS_STYLES } from "../../components/StatusBadge";
 import { useItems } from "../../hooks/useItems";
 
@@ -24,7 +25,10 @@ function alertText(days) {
 }
 
 export default function AlertsScreen() {
-  const { items } = useItems();
+  const { items, loading, error, refresh } = useItems();
+
+  if (loading || error)
+    return <LoadingScreen error={error} onRetry={refresh} />;
 
   // Only items that need attention, nearest date first
   const needsAttention = [...items]
@@ -51,7 +55,7 @@ export default function AlertsScreen() {
   }
 
   function openItem(id) {
-    router.push({ pathname: "/Details/[id]", params: { id } });
+    router.push({ pathname: "/screens/[id]", params: { id } });
   }
 
   return (

@@ -1,11 +1,10 @@
-import { useState } from "react";
 import {
-    Alert,
-    ScrollView,
-    StyleSheet,
-    Switch,
-    Text,
-    View,
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
 } from "react-native";
 
 import { Background, ClayButton, GlassPanel } from "../../../ui/components.js";
@@ -16,18 +15,27 @@ import { useAuth } from "../../context/AuthContext";
 const REMIND_OPTIONS = [3, 7, 14];
 
 export default function ProfileScreen() {
-  const { user, logout } = useAuth();
+  const { user, profile, updateProfile, signOut } = useAuth();
 
-  // Settings are kept in state only for now (they reset when the app reloads).
-  const [reminderDays, setReminderDays] = useState(7);
-  const [notificationsOn, setNotificationsOn] = useState(true);
+  // Settings are saved in the database (profiles table)
+  const reminderDays = profile?.reminderDays ?? 7;
+  const notificationsOn = profile?.notificationsOn ?? true;
 
-  const initial = (user?.name || "?").charAt(0).toUpperCase();
+  const displayName = profile?.name || "Your account";
+  const initial = (profile?.name || user?.email || "?").charAt(0).toUpperCase();
+
+  async function change(changes) {
+    try {
+      await updateProfile(changes);
+    } catch (error) {
+      Alert.alert("Could not save", error.message);
+    }
+  }
 
   function confirmLogout() {
     Alert.alert("Log out?", "You will need to log in again.", [
       { text: "Cancel", style: "cancel" },
-      { text: "Log out", style: "destructive", onPress: logout },
+      { text: "Log out", style: "destructive", onPress: signOut },
     ]);
   }
 
@@ -39,7 +47,7 @@ export default function ProfileScreen() {
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{initial}</Text>
           </View>
-          <Text style={styles.name}>{user?.name}</Text>
+          <Text style={styles.name}>{displayName}</Text>
           <Text style={styles.email}>{user?.email}</Text>
         </GlassPanel>
 
@@ -51,7 +59,7 @@ export default function ProfileScreen() {
             <Text style={styles.rowText}>Notifications</Text>
             <Switch
               value={notificationsOn}
-              onValueChange={setNotificationsOn}
+              onValueChange={(value) => change({ notificationsOn: value })}
               trackColor={{ false: colors.bg, true: colors.primary }}
               thumbColor="#FFFFFF"
             />
@@ -66,7 +74,7 @@ export default function ProfileScreen() {
                 key={days}
                 title={`${days} days`}
                 selected={reminderDays === days}
-                onPress={() => setReminderDays(days)}
+                onPress={() => change({ reminderDays: days })}
                 style={styles.option}
               />
             ))}
