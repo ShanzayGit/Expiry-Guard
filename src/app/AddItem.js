@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Modal } from "react-native";
+import { Alert, Modal } from "react-native";
 
 import { Background } from "../../ui/components.js";
 import DateScanner from "../components/DateScanner";
@@ -12,6 +12,7 @@ export default function AddItem() {
 
   const [showScanner, setShowScanner] = useState(false);
   const [scannedDate, setScannedDate] = useState(""); // 'YYYY-MM-DD' from the scanner
+  const [saving, setSaving] = useState(false);
 
   function openScanner() {
     // Clear first, so scanning the same date twice still fills the field
@@ -20,9 +21,16 @@ export default function AddItem() {
   }
 
   function handleSave(values) {
-    // ItemForm only calls this when the name and the date are valid.
-    addItem(values); // id and addedOn are created inside addItem
-    router.back();
+    if(saving)
+      return;
+    setSaving(true);
+    try{
+      await addItem(values);
+      router.back();
+    }catch(error){
+      Alert.alert("Could not save",error.message);
+      setSaving(false);
+    };
   }
 
   // ItemForm draws its own Background and stays mounted under the scanner,
@@ -30,7 +38,7 @@ export default function AddItem() {
   return (
     <>
       <ItemForm
-        submitLabel="Save item"
+        submitLabel={saving ? "Saving..." : "Save item"}
         onSubmit={handleSave}
         onScanPress={openScanner}
         scannedDate={scannedDate}
