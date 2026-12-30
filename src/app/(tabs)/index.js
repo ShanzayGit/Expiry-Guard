@@ -5,6 +5,7 @@ import { clay, colors } from "../../../ui/theme.js";
 import ItemCard from "../../components/ItemCard";
 import LoadingScreen from "../../components/LoadingScreen";
 import SummaryCard from "../../components/SummaryCard";
+import TodayDoses from "../../components/TodayDoses";
 import { useAuth } from "../../context/AuthContext";
 import { useItems } from "../../hooks/useItems";
 
@@ -26,7 +27,7 @@ export default function HomeScreen() {
   const newSlicedList = soretedList.slice(0, 4);
 
   function openItem(id) {
-    router.push({ pathname: "/Details/[id]", params: { id } });
+    router.push({ pathname: "/screens/[id]", params: { id } });
   }
 
   return (
@@ -38,6 +39,8 @@ export default function HomeScreen() {
         </GlassPanel>
 
         <SummaryCard />
+
+        <TodayDoses />
 
         <Text style={styles.sectionTitle}>Closest to expiry</Text>
 
@@ -57,7 +60,7 @@ export default function HomeScreen() {
         {newSlicedList.length > 0 && (
           <ClayButton
             title="View All Items"
-            onPress={() => router.push("/item")}
+            onPress={() => router.push("/items")}
             style={styles.viewAll}
           />
         )}
@@ -65,7 +68,7 @@ export default function HomeScreen() {
 
       {/* Floating + button: the way to reach Add item */}
       <Pressable
-        onPress={() => router.push("/AddItem")}
+        onPress={() => router.push("/add-item")}
         style={({ pressed }) => [
           styles.fab,
           { boxShadow: pressed ? clay.pressed : clay.raised },

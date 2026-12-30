@@ -4,8 +4,8 @@ import { Pressable, SectionList, StyleSheet, Text, View } from "react-native";
 import { Background, ClayCard } from "../../../ui/components.js";
 import { clay, colors } from "../../../ui/theme.js";
 import { daysLeft, expiryStatus } from "../../../utils/expiry";
+import { computeRunOut, runOutLabel } from "../../../utils/medicine";
 import LoadingScreen from "../../components/LoadingScreen";
-
 import { STATUS_STYLES } from "../../components/StatusBadge";
 import { useItems } from "../../hooks/useItems";
 
@@ -26,7 +26,7 @@ function alertText(days) {
 }
 
 export default function AlertsScreen() {
-  const { items, loading, error, refresh } = useItems();
+  const { items, loading, error, refresh, takenTodayFor } = useItems();
 
   if (loading || error)
     return <LoadingScreen error={error} onRetry={refresh} />;
@@ -55,15 +55,49 @@ export default function AlertsScreen() {
     sections.push({ status: "soon", title: "Expiring soon", data: soon });
   }
 
+  // Medicines that are almost used up: out of stock, or the last dose is today or tomorrow
+  const now = new Date();
+  const lowStock = [];
+
+  items.forEach((item) => {
+    if (item.category !== "medicine") return;
+
+    if (item.quantity <= 0) {
+      lowStock.push({ ...item, lowStock: true, alertMessage: "Out of stock" });
+      return;
+    }
+
+    const runOut = computeRunOut(
+      item.doses,
+      item.quantity,
+      now,
+      takenTodayFor(item.id),
+    );
+    if (!runOut) return;
+
+    const label = runOutLabel(runOut, now);
+    if (label === "today" || label === "tomorrow") {
+      lowStock.push({
+        ...item,
+        lowStock: true,
+        alertMessage: `Runs out ${label}`,
+      });
+    }
+  });
+
+  if (lowStock.length > 0) {
+    sections.push({ status: "soon", title: "Running low", data: lowStock });
+  }
+
   function openItem(id) {
-    router.push({ pathname: "/Details/[id]", params: { id } });
+    router.push({ pathname: "/screens/[id]", params: { id } });
   }
 
   return (
     <Background>
       <SectionList
         sections={sections}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => `${item.lowStock ? "low" : "date"}-${item.id}`}
         contentContainerStyle={styles.content}
         stickySectionHeadersEnabled={false}
         renderSectionHeader={({ section }) => (
@@ -96,7 +130,7 @@ export default function AlertsScreen() {
                   {item.name}
                 </Text>
                 <Text style={styles.message}>
-                  {alertText(daysLeft(item.expiryDate))}
+                  {item.alertMessage ?? alertText(daysLeft(item.expiryDate))}
                 </Text>
               </View>
 

@@ -1,17 +1,18 @@
+import * as Notifications from "expo-notifications";
 import {
   Stack,
   useRootNavigationState,
   useRouter,
   useSegments,
 } from "expo-router";
-import { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { Platform, StyleSheet, View } from "react-native";
+
+import { colors } from "../../ui/theme.js";
 import LoadingScreen from "../components/LoadingScreen";
 import { AuthProvider, useAuth } from "../context/AuthContext";
-// If your own hooks/useItems does NOT need a provider, delete this import
-// and the <ItemsProvider> lines at the bottom.
-import { colors } from "../../ui/theme";
 import { ItemsProvider } from "../context/ItemsContext";
+
 function RootNavigator() {
   const { user, loading } = useAuth();
   const segments = useSegments();
@@ -33,6 +34,37 @@ function RootNavigator() {
       router.replace("/");
     }
   }, [user, loading, segments, navigationState?.key]);
+
+  // Tapping a reminder opens that medicine. The same repeating reminder can be
+  // tapped on different days, so a tap is remembered by id + time.
+  const handledRef = useRef(new Set());
+
+  useEffect(() => {
+    if (!user || Platform.OS === "web") return;
+    if (!navigationState?.key) return;
+
+    function open(response) {
+      const notification = response?.notification;
+      if (!notification) return;
+
+      const tapKey = `${notification.request.identifier}-${notification.date}`;
+      if (handledRef.current.has(tapKey)) return;
+      handledRef.current.add(tapKey);
+
+      const itemId = notification.request.content.data?.itemId;
+      if (typeof itemId === "string") {
+        router.push({ pathname: "/Details/[id]", params: { id: itemId } });
+      }
+    }
+
+    // The app was closed and opened by tapping a reminder
+    open(Notifications.getLastNotificationResponse?.());
+
+    // The app was already running
+    const subscription =
+      Notifications.addNotificationResponseReceivedListener(open);
+    return () => subscription.remove();
+  }, [user, navigationState?.key]);
 
   return (
     <>

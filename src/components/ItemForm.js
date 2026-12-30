@@ -3,6 +3,12 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Background, ClayButton, GlassPanel } from "../../ui/components.js";
 import { colors } from "../../ui/theme.js";
 import { formatInWords, validIso } from "../../utils/expiry";
+import {
+  rowsToSchedule,
+  scheduleToRows,
+  validateSchedule,
+} from "../../utils/medicine";
+import DoseScheduleEditor from "./DoseScheduleEditor";
 import FormField from "./FormField";
 
 const CATEGORIES = [
@@ -12,7 +18,8 @@ const CATEGORIES = [
 
 // One form for Add AND Edit.
 //  initialValues : {} for Add, the item for Edit
-//  onSubmit      : called with { name, category, expiryDate, quantity, notes }
+//  onSubmit      : called with { name, category, expiryDate, quantity, notes, doses }
+//                  doses = [{ weekday, time }]  (empty unless the category is medicine)
 //  submitLabel   : "Save item" / "Update item"
 //  onScanPress   : optional, shows the "Scan expiry date" button
 //  scannedDate   : optional "YYYY-MM-DD" from the scanner, fills the date
@@ -26,9 +33,16 @@ export default function ItemForm({
   const [name, setName] = useState(initialValues.name || "");
   const [category, setCategory] = useState(initialValues.category || "food");
   const [expiryDate, setExpiryDate] = useState(initialValues.expiryDate || "");
-  const [quantity, setQuantity] = useState(initialValues.quantity || 1);
+  const [quantityText, setQuantityText] = useState(
+    String(initialValues.quantity ?? 1),
+  );
   const [notes, setNotes] = useState(initialValues.notes || "");
+  const [schedule, setSchedule] = useState(() =>
+    rowsToSchedule(initialValues.doses || []),
+  );
   const [errors, setErrors] = useState({});
+
+  const isMedicine = category === "medicine";
 
   // When the scanner returns a date, put it in the date field
   useEffect(() => {
@@ -38,13 +52,33 @@ export default function ItemForm({
     }
   }, [scannedDate]);
 
+  function step(change) {
+    const current = Number.parseInt(quantityText, 10) || 1;
+    setQuantityText(String(Math.min(99, Math.max(1, current + change))));
+  }
+
   // Builds the errors from the CURRENT values, shows them, and returns them
   function validate() {
     const found = {};
 
     if (!name.trim()) found.name = "Name is required";
+
     if (!validIso(expiryDate.trim())) {
       found.expiryDate = "Enter a valid date like 2027-03-15";
+    }
+
+    // food: 1 to 99.  medicine: 0 to 999 (the number of doses in the pack)
+    const min = isMedicine ? 0 : 1;
+    const max = isMedicine ? 999 : 99;
+    if (!/^\d+$/.test(quantityText.trim())) {
+      found.quantity = "Enter a whole number";
+    } else if (Number(quantityText) < min || Number(quantityText) > max) {
+      found.quantity = `Use a number from ${min} to ${max}`;
+    }
+
+    if (isMedicine) {
+      const scheduleError = validateSchedule(schedule);
+      if (scheduleError) found.schedule = scheduleError;
     }
 
     setErrors(found);
@@ -53,14 +87,15 @@ export default function ItemForm({
 
   function handleSubmit() {
     const found = validate();
-    if (found.name || found.expiryDate) return; // check the local object
+    if (Object.keys(found).length > 0) return; // check the local object
 
     onSubmit({
       name: name.trim(),
       category,
       expiryDate: expiryDate.trim(),
-      quantity,
+      quantity: Number(quantityText.trim()),
       notes: notes.trim(),
+      doses: isMedicine ? scheduleToRows(schedule) : [],
     });
   }
 
@@ -114,21 +149,46 @@ export default function ItemForm({
             />
           )}
 
-          {/* Quantity stepper */}
-          <Text style={styles.label}>Quantity</Text>
-          <View style={styles.stepper}>
-            <ClayButton
-              title="−"
-              onPress={() => setQuantity((q) => Math.max(1, q - 1))}
-              style={styles.stepButton}
+          {/* Quantity: a stepper for food, the number of doses for medicine */}
+          {isMedicine ? (
+            <FormField
+              label="Doses in the pack (pills, tablets, ml)"
+              value={quantityText}
+              onChangeText={setQuantityText}
+              placeholder="e.g. 30"
+              keyboardType="number-pad"
+              error={errors.quantity}
             />
-            <Text style={styles.quantity}>{quantity}</Text>
-            <ClayButton
-              title="+"
-              onPress={() => setQuantity((q) => Math.min(99, q + 1))}
-              style={styles.stepButton}
+          ) : (
+            <>
+              <Text style={styles.label}>Quantity</Text>
+              <View style={styles.stepper}>
+                <ClayButton
+                  title="−"
+                  onPress={() => step(-1)}
+                  style={styles.stepButton}
+                />
+                <Text style={styles.quantity}>{quantityText}</Text>
+                <ClayButton
+                  title="+"
+                  onPress={() => step(1)}
+                  style={styles.stepButton}
+                />
+              </View>
+              {!!errors.quantity && (
+                <Text style={styles.error}>{errors.quantity}</Text>
+              )}
+            </>
+          )}
+
+          {/* Dose reminders: only for medicine */}
+          {isMedicine && (
+            <DoseScheduleEditor
+              value={schedule}
+              onChange={setSchedule}
+              error={errors.schedule}
             />
-          </View>
+          )}
 
           <FormField
             label="Notes (optional)"
@@ -199,6 +259,13 @@ const styles = StyleSheet.create({
     color: colors.text,
     minWidth: 30,
     textAlign: "center",
+  },
+  error: {
+    color: "#D64545",
+    fontSize: 13,
+    fontWeight: "600",
+    marginTop: -8,
+    marginBottom: 12,
   },
   notes: {
     minHeight: 90,

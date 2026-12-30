@@ -38,14 +38,16 @@ export function friendlyAuthError(error) {
   return "Something went wrong. Please try again.";
 }
 
-// Errors from database calls (supabase.from(...))
+// Errors from database calls (supabase.from(...) and supabase.rpc(...))
 export function friendlyError(error) {
   if (__DEV__) console.log("DB ERROR:", error?.code, error?.message);
 
   const code = String(error?.code || "");
 
   if (code === "42501") return "You are not allowed to do that.";
-  if (["23514", "23502", "22007", "22P02", "22001"].includes(code)) {
+  if (code === "P0002") return "There are no doses left to take.";
+  if (code === "23505") return "That was already saved.";
+  if (["23514", "23502", "22007", "22P02", "22001", "22023"].includes(code)) {
     return "Some of the values are not valid.";
   }
   if (code.startsWith("PGRST30") || /jwt/i.test(error?.message || "")) {
