@@ -2,8 +2,16 @@
 // The real error is printed only while developing (never in a release build).
 
 export function isNetworkError(error) {
-  const text = `${error?.name || ""} ${error?.message || ""}`;
-  return /network request failed|failed to fetch|AuthRetryableFetchError/i.test(
+  const text = [
+    error?.name,
+    error?.message,
+    error?.cause?.name,
+    error?.cause?.message,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return /network request failed|failed to fetch|fetch failed|load failed|networkerror|network error|offline|econn|enotfound|etimedout|authretryablefetcherror/i.test(
     text,
   );
 }
