@@ -1,6 +1,11 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
-import { friendlyAuthError, friendlyError } from "../../utils/error";
+import { loadCache, saveCache } from "../../utils/cache";
+import {
+  friendlyAuthError,
+  friendlyError,
+  isNetworkError,
+} from "../../utils/error";
 
 const AuthContext = createContext(null);
 
@@ -60,10 +65,27 @@ export function AuthProvider({ children }) {
       .select(PROFILE_COLUMNS)
       .eq("id", userId)
       .maybeSingle()
-      .then(({ data, error }) => {
+      .then(async ({ data, error }) => {
         if (!active) return;
-        if (error && __DEV__) console.log("PROFILE ERROR:", error.message);
-        setProfile(data ? profileFromRow(data) : null);
+
+        if (!error) {
+          const loaded = data ? profileFromRow(data) : null;
+          setProfile(loaded);
+          if (loaded) saveCache("profile", userId, loaded); // copy for offline use
+          return;
+        }
+
+        // No internet: use the copy saved on this phone (keeps the settings)
+        if (isNetworkError(error)) {
+          const cached = await loadCache("profile", userId);
+          if (active && cached?.data) {
+            setProfile(cached.data);
+            return;
+          }
+        }
+
+        if (__DEV__) console.log("PROFILE ERROR:", error.message);
+        setProfile(null);
       });
 
     return () => {
@@ -120,7 +142,9 @@ export function AuthProvider({ children }) {
 
     if (error) throw new Error(friendlyError(error));
 
-    setProfile(profileFromRow(data));
+    const updated = profileFromRow(data);
+    setProfile(updated);
+    saveCache("profile", userId, updated);
   }
 
   return (

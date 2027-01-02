@@ -5,6 +5,7 @@ import { Background, GlassPanel } from "../../../ui/components.js";
 import { colors } from "../../../ui/theme.js";
 import ItemCard from "../../components/ItemCard";
 import LoadingScreen from "../../components/LoadingScreen";
+import OfflineBanner from "../../components/OfflineBanner";
 import { useItems } from "../../hooks/useItems";
 
 export default function ItemsScreen() {
@@ -28,6 +29,8 @@ export default function ItemsScreen() {
 
   return (
     <Background>
+      <OfflineBanner />
+
       {/* frosted glass search bar */}
       <GlassPanel style={styles.searchPanel}>
         <TextInput

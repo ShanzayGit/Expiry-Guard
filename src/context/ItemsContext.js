@@ -6,15 +6,16 @@ import {
   useRef,
   useState,
 } from "react";
+import { AppState } from "react-native";
 import { supabase } from "../../lib/supabase";
-import { friendlyError } from "../../utils/error";
-import { useAuth } from "./AuthContext";
-
+import { clearCache, loadCache, saveCache } from "../../utils/cache";
+import { friendlyError, isNetworkError } from "../../utils/error";
 import { todayKey } from "../../utils/medicine";
 import {
   cancelAllMedicineNotifications,
   syncMedicineNotifications,
 } from "../../utils/notifications";
+import { useAuth } from "./AuthContext";
 
 const ItemsContext = createContext(null);
 
@@ -81,7 +82,7 @@ function doseKey(date, itemId, time) {
 }
 
 export function ItemsProvider({ children }) {
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const userId = user?.id ?? null;
   const notificationsOn = profile?.notificationsOn ?? true;
 
@@ -89,43 +90,74 @@ export function ItemsProvider({ children }) {
   const [takenKeys, setTakenKeys] = useState([]); // doses taken today
   const [loadedFor, setLoadedFor] = useState(null); // which user's items are in state
   const [error, setError] = useState("");
+  const [offline, setOffline] = useState(false); // true = showing the saved copy
+  const [cachedAt, setCachedAt] = useState(null); // when that copy was saved
   const requestRef = useRef(0);
+  const lastUserRef = useRef(null);
 
-  const refresh = useCallback(async () => {
-    const requestId = ++requestRef.current;
+  // silent = a background retry while offline: it changes nothing on screen
+  // unless it succeeds.
+  const refresh = useCallback(
+    async ({ silent = false } = {}) => {
+      const requestId = silent ? requestRef.current : ++requestRef.current;
 
-    // Logged out: forget everything
-    if (!userId) {
-      setItems([]);
-      setTakenKeys([]);
-      setLoadedFor(null);
-      setError("");
-      return;
-    }
+      // Logged out: forget everything
+      if (!userId) {
+        setItems([]);
+        setTakenKeys([]);
+        setLoadedFor(null);
+        setError("");
+        setOffline(false);
+        setCachedAt(null);
+        return;
+      }
 
-    setLoadedFor(null);
-    setError("");
+      if (!silent) {
+        setLoadedFor(null);
+        setError("");
+      }
 
-    // RLS makes the database return only this user's rows
-    const [itemsResult, takenResult] = await Promise.all([
-      supabase
-        .from("items")
-        .select(COLUMNS_WITH_DOSES)
-        .order("expiry_date", { ascending: true }),
-      supabase
-        .from("dose_log")
-        .select("item_id, slot_date, slot_time")
-        .eq("slot_date", todayKey()),
-    ]);
+      // RLS makes the database return only this user's rows
+      const [itemsResult, takenResult] = await Promise.all([
+        supabase
+          .from("items")
+          .select(COLUMNS_WITH_DOSES)
+          .order("expiry_date", { ascending: true }),
+        supabase
+          .from("dose_log")
+          .select("item_id, slot_date, slot_time")
+          .eq("slot_date", todayKey()),
+      ]);
 
-    // A newer request or a logout happened while waiting: ignore this answer
-    if (requestId !== requestRef.current) return;
+      // A newer request or a logout happened while waiting: ignore this answer
+      if (requestId !== requestRef.current) return;
 
-    if (itemsResult.error) {
-      setError(friendlyError(itemsResult.error));
-      setItems([]);
-      setTakenKeys([]);
-    } else {
+      if (itemsResult.error) {
+        if (silent) return; // still offline: leave the screen as it is
+
+        // No internet: show the copy saved on this phone, if there is one
+        if (isNetworkError(itemsResult.error)) {
+          const cached = await loadCache("items", userId);
+          if (requestId !== requestRef.current) return;
+
+          if (cached?.data) {
+            setItems(cached.data.items || []);
+            setTakenKeys(cached.data.takenKeys || []);
+            setOffline(true);
+            setCachedAt(cached.savedAt);
+            setLoadedFor(userId);
+            return;
+          }
+        }
+
+        setError(friendlyError(itemsResult.error));
+        setItems([]);
+        setTakenKeys([]);
+        setOffline(false);
+        setLoadedFor(userId);
+        return;
+      }
+
       setItems(itemsResult.data.map(fromRow));
 
       // If the dose log cannot be read, the app still works (no "taken" marks)
@@ -141,13 +173,51 @@ export function ItemsProvider({ children }) {
             ),
           ),
       );
-    }
-    setLoadedFor(userId);
-  }, [userId]);
+
+      setOffline(false);
+      setCachedAt(null);
+      setLoadedFor(userId);
+    },
+    [userId],
+  );
 
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  // Save an encrypted copy after every successful load or change,
+  // so the app has something to show when there is no internet
+  useEffect(() => {
+    if (!userId || loadedFor !== userId || error || offline) return;
+    saveCache("items", userId, { items, takenKeys });
+  }, [userId, loadedFor, error, offline, items, takenKeys]);
+
+  // While showing the saved copy, keep trying to reach the server
+  useEffect(() => {
+    if (!offline) return;
+
+    const timer = setInterval(() => refresh({ silent: true }), 20000);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") refresh({ silent: true });
+    });
+
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [offline, refresh]);
+
+  // Logout: delete the saved copy, so the next person on this phone cannot see it
+  useEffect(() => {
+    if (authLoading) return;
+
+    if (userId) {
+      lastUserRef.current = userId;
+    } else if (lastUserRef.current) {
+      clearCache(lastUserRef.current);
+      lastUserRef.current = null;
+    }
+  }, [authLoading, userId]);
 
   const loading = Boolean(userId) && loadedFor !== userId;
 
@@ -157,11 +227,18 @@ export function ItemsProvider({ children }) {
   // Keep the phone's reminders in step with the data.
   // Runs after loading, and again whenever a medicine, a dose or the setting changes.
   useEffect(() => {
+    // Still reading the saved login: do nothing yet (otherwise every app start
+    // would look like "logged out" and wipe the reminders)
+    if (authLoading) return;
+
     if (!userId) {
       cancelAllMedicineNotifications(); // logout: nothing stays on this phone
       return;
     }
-    if (loadedFor !== userId) return;
+
+    // Items not loaded yet, or loading FAILED (for example no internet):
+    // keep the reminders that are already on the phone
+    if (loadedFor !== userId || error) return;
 
     const today = todayKey();
     const takenToday = {};
@@ -178,7 +255,15 @@ export function ItemsProvider({ children }) {
       enabled: notificationsOn,
       takenToday,
     });
-  }, [userId, loadedFor, items, takenKeys, notificationsOn]);
+  }, [
+    authLoading,
+    userId,
+    loadedFor,
+    error,
+    items,
+    takenKeys,
+    notificationsOn,
+  ]);
 
   async function addItem(values) {
     if (!userId) throw new Error("Please log in again.");
@@ -322,6 +407,8 @@ export function ItemsProvider({ children }) {
     items: visibleItems,
     loading,
     error,
+    offline,
+    cachedAt,
     refresh,
     addItem,
     updateItem,

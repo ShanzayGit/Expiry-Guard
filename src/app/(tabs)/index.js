@@ -4,6 +4,7 @@ import { Background, ClayButton, GlassPanel } from "../../../ui/components.js";
 import { clay, colors } from "../../../ui/theme.js";
 import ItemCard from "../../components/ItemCard";
 import LoadingScreen from "../../components/LoadingScreen";
+import OfflineBanner from "../../components/OfflineBanner";
 import SummaryCard from "../../components/SummaryCard";
 import TodayDoses from "../../components/TodayDoses";
 import { useAuth } from "../../context/AuthContext";
@@ -27,12 +28,14 @@ export default function HomeScreen() {
   const newSlicedList = soretedList.slice(0, 4);
 
   function openItem(id) {
-    router.push({ pathname: "/screens/[id]", params: { id } });
+    router.push({ pathname: "/Details/[id]", params: { id } });
   }
 
   return (
     <Background>
       <ScrollView contentContainerStyle={styles.content}>
+        <OfflineBanner />
+
         <GlassPanel style={styles.header}>
           <Text style={styles.greeting}>Hello {user}!</Text>
           <Text style={styles.subtitle}>Here is your expiry overview</Text>
@@ -60,7 +63,7 @@ export default function HomeScreen() {
         {newSlicedList.length > 0 && (
           <ClayButton
             title="View All Items"
-            onPress={() => router.push("/items")}
+            onPress={() => router.push("/item")}
             style={styles.viewAll}
           />
         )}
@@ -68,7 +71,7 @@ export default function HomeScreen() {
 
       {/* Floating + button: the way to reach Add item */}
       <Pressable
-        onPress={() => router.push("/add-item")}
+        onPress={() => router.push("/AddItem")}
         style={({ pressed }) => [
           styles.fab,
           { boxShadow: pressed ? clay.pressed : clay.raised },

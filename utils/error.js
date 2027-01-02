@@ -1,7 +1,7 @@
 // Turns technical errors into short, safe messages for the user.
 // The real error is printed only while developing (never in a release build).
 
-function isNetworkError(error) {
+export function isNetworkError(error) {
   const text = `${error?.name || ""} ${error?.message || ""}`;
   return /network request failed|failed to fetch|AuthRetryableFetchError/i.test(
     text,

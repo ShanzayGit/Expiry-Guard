@@ -6,6 +6,7 @@ import { clay, colors } from "../../../ui/theme.js";
 import { daysLeft, expiryStatus } from "../../../utils/expiry";
 import { computeRunOut, runOutLabel } from "../../../utils/medicine";
 import LoadingScreen from "../../components/LoadingScreen";
+import OfflineBanner from "../../components/OfflineBanner";
 import { STATUS_STYLES } from "../../components/StatusBadge";
 import { useItems } from "../../hooks/useItems";
 
@@ -90,11 +91,13 @@ export default function AlertsScreen() {
   }
 
   function openItem(id) {
-    router.push({ pathname: "/screens/[id]", params: { id } });
+    router.push({ pathname: "/Details/[id]", params: { id } });
   }
 
   return (
     <Background>
+      <OfflineBanner />
+
       <SectionList
         sections={sections}
         keyExtractor={(item) => `${item.lowStock ? "low" : "date"}-${item.id}`}
